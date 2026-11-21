@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- kar tanesi izleri -->
+    <path android:fillColor="#88FFFFFF" android:pathData="M30,34m-3,0a3,3 0,1 1,6 0a3,3 0,1 1,-6 0"/>
+    <path android:fillColor="#88FFFFFF" android:pathData="M76,30m-2,0a2,2 0,1 1,4 0a2,2 0,1 1,-4 0"/>
+    <path android:fillColor="#88FFFFFF" android:pathData="M80,74m-3,0a3,3 0,1 1,6 0a3,3 0,1 1,-6 0"/>
+    <!-- hız çizgileri -->
+    <path android:strokeColor="#CCFFFFFF" android:strokeWidth="4" android:strokeLineCap="round" android:pathData="M28,62 L44,58"/>
+    <path android:strokeColor="#CCFFFFFF" android:strokeWidth="4" android:strokeLineCap="round" android:pathData="M30,72 L46,66"/>
+    <!-- kartopu -->
+    <path android:fillColor="#FFFFFFFF" android:pathData="M60,52m-18,0a18,18 0,1 1,36 0a18,18 0,1 1,-36 0"/>
+    <path android:fillColor="#FFCFE3F5" android:pathData="M60,70 A18,18 0,0 0,78 52 A14,14 0,0 1,60 66 A14,14 0,0 1,46 60 A18,18 0,0 0,60 70 Z"/>
+    <path android:fillColor="#FFBFD6EC" android:pathData="M54,46m-3,0a3,3 0,1 1,6 0a3,3 0,1 1,-6 0"/>
+    <path android:fillColor="#FFBFD6EC" android:pathData="M66,58m-2.5,0a2.5,2.5 0,1 1,5 0a2.5,2.5 0,1 1,-5 0"/>
+</vector>
