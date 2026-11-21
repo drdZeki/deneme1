@@ -29,10 +29,11 @@ gelen toplardan kaç ya da duvarının arkasına eğil, dalga dalga gelen rakipl
 
 ## APK'yı indirme
 
-Her push'ta GitHub Actions APK'yı otomatik derler:
-**Actions → "APK Derle" → son çalışma → Artifacts → `KartopuSaldirisi-apk`**.
-Zip'i açıp `KartopuSaldirisi.apk` dosyasını telefona kurun
+**Doğrudan indirme:** https://github.com/drdZeki/deneme1/releases/latest/download/KartopuSaldirisi.apk
+
+Bağlantıyı telefonun tarayıcısında açın, inen `KartopuSaldirisi.apk` dosyasına dokunup kurun
 (ayarlardan "bilinmeyen kaynaklardan yükleme" izni gerekebilir).
+Tüm sürümler: https://github.com/drdZeki/deneme1/releases
 
 ## Kendin derlemek
 
