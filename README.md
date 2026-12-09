@@ -43,7 +43,10 @@ Klavyeyle de oynanır: **WASD/oklar** yürü, **Boşluk/J** at (basılı tut: de
   ve (çift teneffüslerde) bir güçlendirme gelir.
 - Üst üste isabetler **KOMBO** yapar; "Süper! Harika! Efsane!" övgüleri, aynı anda birden çok
   düşman devirince "Çifte Atış!" ve "Kartopu Fırtınası!" bonusları vardır.
+- Yeni bir düşman türü ilk kez gelirken kısa bir uyarı çıkar; bazı teneffüsler temalıdır:
+  **PENGUEN AKINI!** (7, 12, 17…) ve **YAN SINIFIN ÇETESİ!** (9, 14, 19…).
 - Ekranın dışındaki düşmanlar kenarda **kırmızı oklarla** gösterilir.
+- Küçük çocuklar için **Ayarlar → Zorluk: Kolay** (7 can, daha az düşman).
 - Oyun sonunda ulaştığın teneffüse göre 1–3 yıldızlık karne ve rekor kaydı.
 
 ### Düşmanlar

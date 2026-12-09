@@ -53,6 +53,9 @@ func _ready() -> void:
 	add_child(fx)
 	player = Player.new()
 	player.game = self
+	if GameState.easy:
+		player.max_hp = 7
+		player.hp = 7
 	add_child(player)
 	player.global_position = Vector3(0, 0, 10)
 	if GameState.args.has("ppos"):
@@ -122,7 +125,7 @@ func _update_waves(delta: float) -> void:
 				_start_wave()
 		"fight":
 			_spawn_t -= delta
-			var cap := mini(4 + wave, 11)
+			var cap := mini(4 + wave, 11) - (2 if GameState.easy else 0)
 			if not _to_spawn.is_empty() and _spawn_t <= 0.0 and enemies.size() < cap:
 				var group := randi_range(1, mini(3, 1 + wave / 2))
 				for i in group:
@@ -147,17 +150,38 @@ func _start_wave() -> void:
 	state = "fight"
 	hud.set_wave(wave)
 	var subs := ["Kartopu savaşı başlasın!", "Hazır ol!", "Herkes bahçeye!", "Zil çaldı!"]
+	# Yeni düşman ilk kez gelirken çocuğa kısa bir uyarı
+	var intro := {2: "Rakip çocuklar geldi!", 3: "Dikkat: kayan penguenler!", 4: "Topçular uzaktan atar: halkadan kaç!", 6: "Buz kardan adamlar geliyor!"}
+	var theme := _wave_theme(wave)
 	if wave % 5 == 0:
 		hud.banner("%d. TENEFFÜS" % wave, "KAR KRALI GELİYOR!", Color("e7c6ff"), 2.2)
 		Sfx.play("boss_horn")
+	elif theme == "penguen":
+		hud.banner("%d. TENEFFÜS" % wave, "PENGUEN AKINI!", Color("9fe8ff"), 2.0)
+		Sfx.play("penguin")
+	elif theme == "cete":
+		hud.banner("%d. TENEFFÜS" % wave, "YAN SINIFIN ÇETESİ!", Color("ffc1a0"), 2.0)
+	elif intro.has(wave):
+		hud.banner("%d. TENEFFÜS" % wave, intro[wave], Color("fff6a0"), 2.0)
 	else:
 		hud.banner("%d. TENEFFÜS" % wave, subs[(wave - 1) % subs.size()])
 	Sfx.play("bell")
 
 
+## Bazı teneffüsler temalıdır: 7, 12, 17… penguen akını; 9, 14, 19… çocuk çetesi.
+func _wave_theme(n: int) -> String:
+	if n >= 7 and n % 5 == 2:
+		return "penguen"
+	if n >= 9 and n % 5 == 4:
+		return "cete"
+	return ""
+
+
 func _compose_wave(n: int) -> Array[String]:
 	var list: Array[String] = []
 	var budget := 4 + n * 3
+	if GameState.easy:
+		budget = int(ceil(budget * 0.7))
 	if n % 5 == 0:
 		list.append("boss")
 		budget = n
@@ -170,6 +194,11 @@ func _compose_wave(n: int) -> Array[String]:
 		pool.append(["lobber", 4, 1.2])
 	if n >= 6:
 		pool.append(["buz", 3, 1.5])
+	match _wave_theme(n):
+		"penguen":
+			pool = [["penguin", 2, 5.0], ["mini", 1, 1.0]]
+		"cete":
+			pool = [["kid", 3, 4.0], ["lobber", 4, 1.5]]
 	var wsum := 0.0
 	for p in pool:
 		wsum += p[2]

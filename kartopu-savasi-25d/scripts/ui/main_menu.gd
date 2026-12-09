@@ -425,7 +425,9 @@ func _show_settings() -> void:
 	var m := UiKit.button("", Color("b06ae0"), 32, 400)
 	var s := UiKit.button("", Color("b06ae0"), 32, 400)
 	var vb := UiKit.button("", Color("b06ae0"), 32, 400)
+	var df := UiKit.button("", Color("3a8dde"), 32, 400)
 	var refresh := func():
+		df.text = "Zorluk: " + ("Kolay" if GameState.easy else "Normal")
 		m.text = "Müzik: " + ("Açık" if GameState.music_on else "Kapalı")
 		s.text = "Ses efektleri: " + ("Açık" if GameState.sfx_on else "Kapalı")
 		vb.text = "Titreşim: " + ("Açık" if GameState.vibrate_on else "Kapalı")
@@ -443,6 +445,11 @@ func _show_settings() -> void:
 		GameState.save_data()
 		GameState.buzz(80)
 		refresh.call())
+	df.pressed.connect(func():
+		GameState.easy = not GameState.easy
+		GameState.save_data()
+		refresh.call())
+	v.add_child(df)
 	v.add_child(m)
 	v.add_child(s)
 	v.add_child(vb)

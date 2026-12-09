@@ -33,6 +33,7 @@ var hat_color_idx := 1
 var music_on := true
 var sfx_on := true
 var vibrate_on := true
+var easy := false  ## Kolay mod: daha çok can, daha az düşman (küçük çocuklar için)
 var tutorial_done := false
 
 ## Komut satırı argümanları (test için: --scene=game --bot --shots=...)
@@ -47,6 +48,8 @@ func _ready() -> void:
 		args[kv[0]] = kv[1] if kv.size() > 1 else "1"
 	bot = args.has("bot")
 	load_data()
+	if args.has("easy"):
+		easy = true
 
 
 func player_cfg() -> Dictionary:
@@ -75,6 +78,7 @@ func save_data() -> void:
 	c.set_value("ayar", "music_on", music_on)
 	c.set_value("ayar", "sfx_on", sfx_on)
 	c.set_value("ayar", "vibrate_on", vibrate_on)
+	c.set_value("ayar", "easy", easy)
 	c.save(SAVE_PATH)
 
 
@@ -96,6 +100,7 @@ func load_data() -> void:
 	music_on = c.get_value("ayar", "music_on", true)
 	sfx_on = c.get_value("ayar", "sfx_on", true)
 	vibrate_on = c.get_value("ayar", "vibrate_on", true)
+	easy = c.get_value("ayar", "easy", false)
 
 
 ## Telefonu kısaca titretir (ayarlardan kapatılabilir).
