@@ -1,0 +1,9 @@
+# Godot
+.godot/
+/android/
+*.tmp
+export/
+build/
+*.apk
+*.aab
+*.keystore
