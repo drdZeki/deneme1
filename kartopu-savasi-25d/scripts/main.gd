@@ -67,5 +67,10 @@ func _take_shots(spec: String) -> void:
 		if current is Game:
 			var g: Game = current
 			print("  wave=%d state=%s enemies=%d score=%d hp=%d ammo=%d stars=%d kills=%d" % [g.wave, g.state, g.enemies.size(), g.score, g.player.hp, g.player.ammo, g.stars_run, g.kills])
+		print("  draw_calls=%d objects=%d prims=%d nodes=%d" % [
+			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
+			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME),
+			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME),
+			get_tree().get_node_count()])
 	if not GameState.args.has("quit"):
 		get_tree().quit()

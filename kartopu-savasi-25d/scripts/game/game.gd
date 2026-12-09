@@ -83,6 +83,8 @@ func _ready() -> void:
 		wave = int(GameState.args["wave"]) - 1
 	_state_t = 1.5
 	Sfx.play_music("music_game")
+	if GameState.args.has("pauseat"):
+		get_tree().create_timer(float(GameState.args["pauseat"])).timeout.connect(toggle_pause)
 	if not GameState.tutorial_done and not GameState.bot:
 		_tut_step = 1
 		_tut_t = 1.0

@@ -52,14 +52,14 @@ static func shader_mat(path: String, params: Dictionary = {}) -> ShaderMaterial:
 
 # ------------------------------------------------------------------ meshler
 
-static func sphere_mesh(r: float, seg: int = 16, hemi: bool = false) -> SphereMesh:
-	var key := "s%.3f_%d_%s" % [r, seg, hemi]
+static func sphere_mesh(r: float, seg: int = 16, hemi: bool = false, rings: int = -1) -> SphereMesh:
+	var key := "s%.3f_%d_%s_%d" % [r, seg, hemi, rings]
 	if not _mesh_cache.has(key):
 		var m := SphereMesh.new()
 		m.radius = r
 		m.height = r * (1.0 if hemi else 2.0)
 		m.radial_segments = seg
-		m.rings = maxi(4, seg / 2)
+		m.rings = rings if rings > 0 else maxi(4, seg / 2)
 		m.is_hemisphere = hemi
 		_mesh_cache[key] = m
 	return _mesh_cache[key]
@@ -87,14 +87,14 @@ static func cyl_mesh(rt: float, rb: float, h: float, seg: int = 14) -> CylinderM
 	return _mesh_cache[key]
 
 
-static func capsule_mesh(r: float, h: float, seg: int = 14) -> CapsuleMesh:
-	var key := "k%.3f_%.3f_%d" % [r, h, seg]
+static func capsule_mesh(r: float, h: float, seg: int = 14, rings: int = 6) -> CapsuleMesh:
+	var key := "k%.3f_%.3f_%d_%d" % [r, h, seg, rings]
 	if not _mesh_cache.has(key):
 		var m := CapsuleMesh.new()
 		m.radius = r
 		m.height = maxf(h, r * 2.0)
 		m.radial_segments = seg
-		m.rings = 6
+		m.rings = rings
 		_mesh_cache[key] = m
 	return _mesh_cache[key]
 
@@ -164,9 +164,9 @@ static func _basis_y_to(dir: Vector3) -> Basis:
 	return Basis(axis, up.angle_to(dir))
 
 
-## Kar yığını: üst üste basık küreler.
+## Kar yığını: yere oturan basık yarım küre (alt yarısı zeminin altında kalacağı için çizilmez).
 static func snow_lump(parent: Node, pos: Vector3, r: float, flat := 0.45, color := Color("f4f8ff")) -> MeshInstance3D:
-	return add(parent, sphere_mesh(r, 14), mat(color, 0.95), pos, Vector3.ZERO, Vector3(1.0, flat, 1.0))
+	return add(parent, sphere_mesh(r, 14, true, 4), mat(color, 0.95), pos, Vector3.ZERO, Vector3(1.0, flat, 1.0))
 
 
 ## Kürenmiş kar seti: iki nokta arasında yatan basık kapsül.
@@ -176,7 +176,7 @@ static func snow_bank(parent: Node, a: Vector3, b: Vector3, r: float, flat := 0.
 	var length := d.length()
 	var dir := d / length
 	var side := Vector3(-dir.z, 0, dir.x)
-	var mi := add(parent, capsule_mesh(r, length + 2.0 * r, 12), mat(color, 0.95), (a + b) * 0.5)
+	var mi := add(parent, capsule_mesh(r, length + 2.0 * r, 10, 2), mat(color, 0.95), (a + b) * 0.5)
 	mi.basis = Basis(side, dir, Vector3.UP * flat)
 	return mi
 
@@ -278,14 +278,17 @@ static func blob_shadow(parent: Node, size: float, strength := 0.45) -> MeshInst
 
 ## Statik meshleri malzemeye göre birleştirerek çizim çağrısı sayısını azaltır
 ## (mobil performans için önemli).
-static func batch(root: Node3D) -> void:
+## Statik meshleri malzemeye ve 22 m'lik bölgelere göre birleştirir: az çizim çağrısı,
+## ama kameranın görmediği bölgeler yine de kırpılabilir (telefonda üçgen sayısı düşer).
+static func batch(root: Node3D, cell := 22.0) -> void:
 	var groups: Dictionary = {}
 	var inv := root.global_transform.affine_inverse()
 	var list: Array[MeshInstance3D] = []
 	_collect(root, list)
 	for mi in list:
 		var m: Material = mi.material_override
-		var key := [m, mi.cast_shadow]
+		var gp := mi.global_position
+		var key := [m, mi.cast_shadow, floori(gp.x / cell), floori(gp.z / cell)]
 		if not groups.has(key):
 			var st := SurfaceTool.new()
 			st.begin(Mesh.PRIMITIVE_TRIANGLES)

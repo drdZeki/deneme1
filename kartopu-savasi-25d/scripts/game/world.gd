@@ -44,8 +44,9 @@ static func build_environment(parent: Node) -> DirectionalLight3D:
 	sun.shadow_bias = 0.04
 	sun.shadow_normal_bias = 1.5
 	sun.shadow_opacity = 0.75
-	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
-	sun.directional_shadow_max_distance = 55.0
+	# Telefonlar için tek gölge geçişi: kamera ~17 m uzakta, görünen alan ~35 m
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+	sun.directional_shadow_max_distance = 42.0
 	parent.add_child(sun)
 	return sun
 
