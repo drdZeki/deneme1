@@ -300,6 +300,7 @@ func take_hit(dmg: int, from_dir: Vector3, _opts := {}) -> bool:
 	hp_changed.emit(hp, max_hp)
 	invuln = 1.3
 	model.hurt()
+	GameState.buzz(70)
 	var fd := from_dir
 	fd.y = 0
 	_hvel += fd.normalized() * 7.0

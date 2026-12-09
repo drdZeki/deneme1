@@ -32,6 +32,7 @@ var scarf_idx := 0
 var hat_color_idx := 1
 var music_on := true
 var sfx_on := true
+var vibrate_on := true
 var tutorial_done := false
 
 ## Komut satırı argümanları (test için: --scene=game --bot --shots=...)
@@ -73,6 +74,7 @@ func save_data() -> void:
 	c.set_value("gardirop", "hat_color_idx", hat_color_idx)
 	c.set_value("ayar", "music_on", music_on)
 	c.set_value("ayar", "sfx_on", sfx_on)
+	c.set_value("ayar", "vibrate_on", vibrate_on)
 	c.save(SAVE_PATH)
 
 
@@ -93,3 +95,10 @@ func load_data() -> void:
 	hat_color_idx = c.get_value("gardirop", "hat_color_idx", 1)
 	music_on = c.get_value("ayar", "music_on", true)
 	sfx_on = c.get_value("ayar", "sfx_on", true)
+	vibrate_on = c.get_value("ayar", "vibrate_on", true)
+
+
+## Telefonu kısaca titretir (ayarlardan kapatılabilir).
+func buzz(ms: int) -> void:
+	if vibrate_on and OS.has_feature("mobile"):
+		Input.vibrate_handheld(ms)

@@ -20,6 +20,11 @@ func _ready() -> void:
 		get_tree().create_timer(float(args["quit"])).timeout.connect(get_tree().quit)
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST and current and current.has_method("on_back"):
+		current.on_back()
+
+
 func _swap(n: Node) -> void:
 	if current:
 		current.queue_free()

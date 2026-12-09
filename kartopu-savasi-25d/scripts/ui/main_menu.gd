@@ -21,6 +21,7 @@ var _ward_grid: GridContainer
 var _ward_info: Label
 var _ward_buy: Button
 var _title_nodes: Array[Control] = []
+var _page_name := "home"
 
 const CHAR_POS := Vector3(-2.2, 0, -8.5)
 
@@ -109,6 +110,16 @@ func _update_camera(delta: float) -> void:
 
 # ------------------------------------------------------------------ sayfalar
 
+## Android geri tuşu: alt sayfadan ana sayfaya, ana sayfadan çıkış.
+func on_back() -> void:
+	if _page_name != "home":
+		Sfx.play("click")
+		_show_home()
+	else:
+		GameState.save_data()
+		get_tree().quit()
+
+
 func _clear_page() -> void:
 	if _page:
 		_page.queue_free()
@@ -141,6 +152,7 @@ func _build_top_bar() -> void:
 
 
 func _show_home() -> void:
+	_page_name = "home"
 	_cam_mode = "orbit"
 	_try_hat = ""
 	_rebuild_kid()
@@ -211,6 +223,7 @@ func _show_home() -> void:
 
 
 func _show_wardrobe() -> void:
+	_page_name = "wardrobe"
 	_cam_mode = "wardrobe"
 	_clear_page()
 	var p := UiKit.panel(Color(1, 1, 1, 0.95))
@@ -356,6 +369,7 @@ func _pick_color(i: int) -> void:
 
 
 func _show_help() -> void:
+	_page_name = "help"
 	_cam_mode = "orbit"
 	_clear_page()
 	var center := CenterContainer.new()
@@ -396,6 +410,7 @@ func _show_help() -> void:
 
 
 func _show_settings() -> void:
+	_page_name = "settings"
 	_cam_mode = "orbit"
 	_clear_page()
 	var center := CenterContainer.new()
@@ -409,9 +424,11 @@ func _show_settings() -> void:
 	v.add_child(UiKit.label("AYARLAR", 56, Color("3a8dde"), Color.WHITE, 0))
 	var m := UiKit.button("", Color("b06ae0"), 32, 400)
 	var s := UiKit.button("", Color("b06ae0"), 32, 400)
+	var vb := UiKit.button("", Color("b06ae0"), 32, 400)
 	var refresh := func():
 		m.text = "Müzik: " + ("Açık" if GameState.music_on else "Kapalı")
 		s.text = "Ses efektleri: " + ("Açık" if GameState.sfx_on else "Kapalı")
+		vb.text = "Titreşim: " + ("Açık" if GameState.vibrate_on else "Kapalı")
 	refresh.call()
 	m.pressed.connect(func():
 		Sfx.set_music_enabled(not GameState.music_on)
@@ -421,8 +438,14 @@ func _show_settings() -> void:
 		GameState.sfx_on = not GameState.sfx_on
 		GameState.save_data()
 		refresh.call())
+	vb.pressed.connect(func():
+		GameState.vibrate_on = not GameState.vibrate_on
+		GameState.save_data()
+		GameState.buzz(80)
+		refresh.call())
 	v.add_child(m)
 	v.add_child(s)
+	v.add_child(vb)
 	var tut := UiKit.button("İpuçlarını tekrar göster", Color("ff8a3d"), 28, 400)
 	tut.pressed.connect(func():
 		GameState.tutorial_done = false

@@ -42,6 +42,7 @@ var _pause_menu: PauseMenu
 var _over_panel: GameOverPanel
 var _tut_step := 0
 var _tut_t := 0.0
+var _banked_stars := 0
 
 
 func _ready() -> void:
@@ -253,6 +254,7 @@ func _wave_cleared() -> void:
 	if wave % 2 == 0:
 		spawn_pickup(Pickup.POWERUPS.pick_random(), yard.clamp_to_yard(c + Vector3(randf_range(-5, 5), 0, randf_range(2, 4)), 2.0))
 	player.refill_ammo()
+	bank_progress()
 
 # ================================================================== skor ve kombo
 
@@ -379,9 +381,43 @@ func toggle_pause() -> void:
 		get_tree().paused = true
 		_pause_menu = PauseMenu.new()
 		_pause_menu.resume.connect(toggle_pause)
-		_pause_menu.restart.connect(func(): request_restart.emit())
-		_pause_menu.to_menu.connect(func(): request_menu.emit())
+		_pause_menu.restart.connect(func():
+			bank_progress()
+			request_restart.emit())
+		_pause_menu.to_menu.connect(func():
+			bank_progress()
+			request_menu.emit())
 		ui.add_child(_pause_menu)
+
+
+## Bu oyunda toplanan yıldızları ve rekorları kalıcı kayda işler (iki kez sayılmaz).
+func bank_progress() -> void:
+	GameState.stars += stars_run - _banked_stars
+	_banked_stars = stars_run
+	GameState.best_score = maxi(GameState.best_score, score)
+	GameState.best_wave = maxi(GameState.best_wave, wave)
+	GameState.save_data()
+
+
+## Android geri tuşu: mola menüsünü aç/kapat; oyun bittiyse ana menüye dön.
+func on_back() -> void:
+	if state == "over":
+		if _over_panel:
+			bank_progress()
+			request_menu.emit()
+		return
+	toggle_pause()
+
+
+func _notification(what: int) -> void:
+	var to_bg := what == NOTIFICATION_APPLICATION_PAUSED or (what == NOTIFICATION_APPLICATION_FOCUS_OUT and OS.has_feature("mobile"))
+	if to_bg:
+		# Uygulama arka plana geçti: oyunu durdur ve ilerlemeyi kaydet
+		if state != "over" and not get_tree().paused:
+			toggle_pause()
+		bank_progress()
+	elif what == NOTIFICATION_WM_CLOSE_REQUEST:
+		bank_progress()
 
 
 func _on_player_died() -> void:
@@ -389,10 +425,8 @@ func _on_player_died() -> void:
 	controls.release_all()
 	controls.visible = false
 	var is_best := score > GameState.best_score
-	GameState.best_score = maxi(GameState.best_score, score)
-	GameState.best_wave = maxi(GameState.best_wave, wave)
-	GameState.stars += stars_run
-	GameState.save_data()
+	bank_progress()
+	GameState.buzz(220)
 	Sfx.play("lose")
 	await get_tree().create_timer(1.6).timeout
 	_over_panel = GameOverPanel.new().setup(score, wave, stars_run, is_best)
