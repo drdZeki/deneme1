@@ -233,3 +233,51 @@ func _draw() -> void:
 		draw_rect(bb.grow(4), Color("2a0f3d"), true)
 		draw_rect(bb, Color(0.3, 0.1, 0.4, 0.8), true)
 		draw_rect(Rect2(bb.position, Vector2(bb.size.x * clampf(float(boss.hp) / boss.max_hp, 0, 1), bb.size.y)), Color("c86bff"), true)
+	_draw_offscreen_arrows()
+
+
+## Ekran dışındaki düşmanları kenarda küçük oklarla gösterir (nereden geleceğini bil diye).
+func _draw_offscreen_arrows() -> void:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null or game.state == "over":
+		return
+	var w := size.x
+	var h := size.y
+	var center := Vector2(w * 0.5, h * 0.55)
+	var inset := Rect2(Vector2(46, 120), Vector2(w - 92, h - 166))
+	var pulse := 0.75 + 0.25 * sin(Time.get_ticks_msec() * 0.008)
+	for n in game.enemies:
+		if not is_instance_valid(n):
+			continue
+		var e := n as Enemy
+		if e == null or not e.alive:
+			continue
+		var wp: Vector3 = e.global_position + Vector3(0, 1.0, 0)
+		var sp := cam.unproject_position(wp)
+		var behind := cam.is_position_behind(wp)
+		if not behind and Rect2(Vector2(-10, -10), size + Vector2(20, 20)).has_point(sp):
+			continue
+		var dir := sp - center
+		if behind:
+			dir = -dir
+		if dir.length() < 1.0:
+			continue
+		dir = dir.normalized()
+		# Merkezden çıkan ışının iç dikdörtgenle kesiştiği nokta
+		var tx := INF
+		var ty := INF
+		if absf(dir.x) > 0.001:
+			tx = ((inset.end.x if dir.x > 0 else inset.position.x) - center.x) / dir.x
+		if absf(dir.y) > 0.001:
+			ty = ((inset.end.y if dir.y > 0 else inset.position.y) - center.y) / dir.y
+		var p := center + dir * minf(tx, ty)
+		var is_boss := e.kind == "boss"
+		var col := Color("c86bff") if is_boss else Color("ff5a5a")
+		var s := (30.0 if is_boss else 21.0) * pulse
+		var perp := Vector2(-dir.y, dir.x)
+		var tip := p + dir * s
+		var pts := PackedVector2Array([tip, p - dir * s * 0.45 + perp * s * 0.75, p - dir * s * 0.45 - perp * s * 0.75])
+		draw_colored_polygon(pts, Color(col, 0.9))
+		pts.append(tip)
+		draw_polyline(pts, Color(1, 1, 1, 0.9), 3.0, true)
+		draw_circle(p - dir * s * 0.9, s * 0.32, Color(col, 0.9))
