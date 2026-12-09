@@ -7,7 +7,7 @@ var current: Node = null
 
 func _ready() -> void:
 	var args := GameState.args
-	if args.get("scene", "game") == "menu" and ResourceLoader.exists("res://scripts/ui/main_menu.gd"):
+	if args.get("scene", "menu") == "menu":
 		show_menu()
 	else:
 		start_game()
@@ -29,16 +29,18 @@ func start_game() -> void:
 	Inp.reset()
 	var g := Game.new()
 	_swap(g)
-	if g.has_signal("request_menu"):
-		g.request_menu.connect(show_menu)
+	g.request_menu.connect(show_menu)
+	g.request_restart.connect(start_game)
 
 
 func show_menu() -> void:
 	get_tree().paused = false
 	Inp.reset()
-	var m: Node = load("res://scripts/ui/main_menu.gd").new()
+	var m := MainMenu.new()
 	_swap(m)
 	m.play_pressed.connect(start_game)
+	if GameState.args.has("page"):
+		m.call_deferred("_show_" + String(GameState.args["page"]))
 
 
 func _take_shots(spec: String) -> void:
@@ -54,5 +56,8 @@ func _take_shots(spec: String) -> void:
 		var img := get_viewport().get_texture().get_image()
 		img.save_png(s[1])
 		print("SHOT ", s[1])
+		if current is Game:
+			var g: Game = current
+			print("  wave=%d state=%s enemies=%d score=%d hp=%d ammo=%d stars=%d kills=%d" % [g.wave, g.state, g.enemies.size(), g.score, g.player.hp, g.player.ammo, g.stars_run, g.kills])
 	if not GameState.args.has("quit"):
 		get_tree().quit()

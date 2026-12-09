@@ -593,14 +593,13 @@ func _build_snow_piles() -> void:
 
 func _build_trees() -> void:
 	var pines := [
-		Vector3(-29, 0, -21), Vector3(29, 0, -21), Vector3(-29, 0, 21), Vector3(29, 0, 21),
-		Vector3(-13, 0, 21), Vector3(24, 0, 17), Vector3(-29.5, 0, -6), Vector3(29.5, 0, 6),
-		Vector3(16, 0, 21.5),
+		Vector3(-29, 0, -21), Vector3(29, 0, -21), Vector3(-29.5, 0, -6), Vector3(29.5, 0, 6),
+		Vector3(-29.5, 0, 4.5),
 	]
 	for p in pines:
 		pine_tree(static_root, p, _rng.randf_range(1.0, 1.35))
 		B.solid_cyl(collider_root, 0.6, 3.0, p)
-	var bare := [Vector3(-12, 0, -17), Vector3(12.5, 0, -17.5), Vector3(-21, 0, 1.5), Vector3(13, 0, 8), Vector3(-6, 0, 19)]
+	var bare := [Vector3(-12, 0, -17), Vector3(12.5, 0, -17.5), Vector3(-21, 0, 1.5), Vector3(13, 0, 8), Vector3(27, 0, 13)]
 	for p in bare:
 		bare_tree(static_root, p, _rng.randf_range(0.9, 1.15))
 		B.solid_cyl(collider_root, 0.4, 3.0, p)
@@ -734,6 +733,8 @@ func _build_outside() -> void:
 		var inside := absf(p.x) < HALF_W + 3 and absf(p.z) < HALF_D + 3
 		var behind_school := absf(p.x) < 24 and p.z < -HALF_D and p.z > -36
 		if inside or behind_school:
+			continue
+		if p.z > HALF_D and p.z < HALF_D + 12 and absf(p.x) < HALF_W + 4:
 			continue
 		pine_tree(static_root, p, _rng.randf_range(1.0, 1.8))
 	# Doğu tarafta park etmiş okul servisi

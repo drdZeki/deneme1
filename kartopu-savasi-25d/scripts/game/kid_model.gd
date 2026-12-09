@@ -119,7 +119,7 @@ func _build() -> void:
 	head.position.y = 1.0
 	torso.add_child(head)
 	_m(head, B.sphere_mesh(0.36, 20), skin_color, Vector3.ZERO, Vector3.ZERO, Vector3(1.05, 1.0, 1.0))
-	_m(head, B.sphere_mesh(0.37, 16), hair_color, Vector3(0, 0.07, 0.08))
+	_m(head, B.sphere_mesh(0.37, 16), hair_color, Vector3(0, 0.08, 0.12), Vector3.ZERO, Vector3(1.0, 1.0, 0.95))
 	for side in [-1, 1]:
 		_m(head, B.sphere_mesh(0.08, 8), skin_color, Vector3(0.36 * side, -0.02, 0.03), Vector3.ZERO, Vector3(0.6, 1, 1))
 	# Gözler (parlak benekli)

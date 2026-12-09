@@ -116,5 +116,14 @@ func _impact(p: Vector3, ground: bool) -> void:
 					var dir: Vector3 = e.global_position - p
 					dir.y = 0
 					e.take_hit(maxi(damage - 1, 1), dir.normalized(), {"freeze": freeze})
+	elif splash_radius > 0.0 and not from_player:
+		# Topçunun dev kartopu: düştüğü yerdeki halkanın içindekiler ıslanır
+		game.shake(0.3)
+		game.fx.poof(p, Color.WHITE, 1.6)
+		var pl := game.player
+		if Vector2(pl.global_position.x - p.x, pl.global_position.z - p.z).length() < splash_radius:
+			var dir2 := pl.global_position - p
+			dir2.y = 0
+			pl.take_hit(damage, dir2.normalized() if dir2.length() > 0.01 else Vector3.BACK)
 	Sfx.play("splat", 0.15, -3.0 if size <= 1.0 else 0.0)
 	queue_free()

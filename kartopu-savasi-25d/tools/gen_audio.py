@@ -1,0 +1,424 @@
+#!/usr/bin/env python3
+"""Kartopu Savaşı 2.5D - tüm ses efektlerini ve müzikleri sentezler.
+
+Hazır ses dosyası kullanılmaz; her şey bu betikle üretilir.
+Kullanım:  python3 tools/gen_audio.py   (çıktı: assets/audio/*.wav)
+"""
+import os
+import wave
+
+import numpy as np
+
+SR = 22050
+OUT = os.path.join(os.path.dirname(__file__), "..", "assets", "audio")
+rng = np.random.default_rng(7)
+
+
+# ---------------------------------------------------------------- temel araçlar
+
+def t_axis(dur):
+    return np.arange(int(SR * dur)) / SR
+
+
+def env_adsr(n, a=0.005, d=0.05, s=0.6, r=0.05):
+    e = np.ones(n) * s
+    na, nd, nr = int(a * SR), int(d * SR), int(r * SR)
+    na = max(na, 1)
+    e[:na] = np.linspace(0, 1, na)
+    if nd > 0:
+        e[na:na + nd] = np.linspace(1, s, len(e[na:na + nd]))
+    if nr > 0 and nr < n:
+        e[-nr:] *= np.linspace(1, 0, nr)
+    return e
+
+
+def env_exp(n, k):
+    return np.exp(-np.arange(n) / SR * k)
+
+
+def sweep(f0, f1, dur, kind="sine", curve=1.0):
+    n = int(SR * dur)
+    x = np.linspace(0, 1, n) ** curve
+    f = f0 + (f1 - f0) * x
+    ph = np.cumsum(2 * np.pi * f / SR)
+    return osc_from_phase(ph, kind)
+
+
+def osc_from_phase(ph, kind):
+    if kind == "sine":
+        return np.sin(ph)
+    if kind == "square":
+        return np.sign(np.sin(ph)) * 0.6
+    if kind == "tri":
+        return 2 / np.pi * np.arcsin(np.sin(ph))
+    if kind == "saw":
+        return ((ph / np.pi) % 2.0) - 1.0
+    if kind.startswith("pulse"):
+        duty = float(kind[5:]) if len(kind) > 5 else 0.25
+        return np.where((ph / (2 * np.pi)) % 1.0 < duty, 0.6, -0.6)
+    raise ValueError(kind)
+
+
+def tone(freq, dur, kind="sine", vib=0.0, vib_rate=5.5):
+    t = t_axis(dur)
+    f = freq * (1 + vib * np.sin(2 * np.pi * vib_rate * t))
+    ph = np.cumsum(2 * np.pi * f / SR)
+    return osc_from_phase(ph, kind)
+
+
+def noise(dur):
+    return rng.uniform(-1, 1, int(SR * dur))
+
+
+def lowpass(x, cutoff):
+    a = np.exp(-2 * np.pi * cutoff / SR)
+    y = np.zeros_like(x)
+    acc = 0.0
+    for i in range(len(x)):
+        acc = (1 - a) * x[i] + a * acc
+        y[i] = acc
+    return y
+
+
+def lowpass_fast(x, cutoff):
+    # Basit FIR ortalaması (uzun müzik parçaları için hızlı)
+    k = max(1, int(SR / cutoff / 2))
+    if k <= 1:
+        return x
+    ker = np.ones(k) / k
+    return np.convolve(x, ker, mode="same")
+
+
+def highpass(x, cutoff):
+    return x - lowpass(x, cutoff)
+
+
+def bandnoise(dur, lo, hi):
+    return highpass(lowpass(noise(dur), hi), lo)
+
+
+def mix(*parts):
+    n = max(len(p) for p in parts)
+    out = np.zeros(n)
+    for p in parts:
+        out[:len(p)] += p
+    return out
+
+
+def at(x, offset, total=None):
+    pad = np.zeros(int(offset * SR))
+    y = np.concatenate([pad, x])
+    if total is not None:
+        n = int(total * SR)
+        y = np.pad(y, (0, max(0, n - len(y))))[:n]
+    return y
+
+
+def midi(n):
+    return 440.0 * 2 ** ((n - 69) / 12)
+
+
+def save(name, x, peak=0.9):
+    x = np.asarray(x, dtype=np.float64)
+    m = np.max(np.abs(x)) if len(x) else 1.0
+    if m > 0:
+        x = x / m * peak
+    fade = min(len(x), int(0.004 * SR))
+    if fade > 1:
+        x[-fade:] *= np.linspace(1, 0, fade)
+    data = (np.clip(x, -1, 1) * 32767).astype(np.int16)
+    os.makedirs(OUT, exist_ok=True)
+    with wave.open(os.path.join(OUT, name + ".wav"), "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(SR)
+        w.writeframes(data.tobytes())
+    print(f"{name}.wav  {len(x) / SR:.2f}s")
+
+
+# ---------------------------------------------------------------- efektler
+
+def sfx():
+    # Kartopu fırlatma: hava süpürmesi
+    n = noise(0.2)
+    w = lowpass(n, 2500) * env_adsr(len(n), 0.02, 0.05, 0.5, 0.12)
+    w = mix(w, sweep(700, 300, 0.2, "sine") * 0.15 * env_exp(len(n), 18))
+    save("throw", w, 0.6)
+
+    n = noise(0.34)
+    w = lowpass(n, 1500) * env_adsr(len(n), 0.04, 0.08, 0.6, 0.2)
+    w = mix(w, sweep(300, 120, 0.34, "sine") * 0.3 * env_exp(len(n), 8))
+    save("throw_big", w, 0.75)
+
+    # Pof! (kartopu dağılması)
+    n = noise(0.16)
+    w = lowpass(n, 1800) * env_exp(len(n), 28)
+    w = mix(w, sweep(220, 80, 0.16) * env_exp(len(n), 25) * 0.8)
+    save("splat", w, 0.7)
+
+    # Bonk (düşmana isabet)
+    a = sweep(900, 260, 0.13, "tri") * env_exp(int(SR * 0.13), 22)
+    b = lowpass(noise(0.08), 3000) * env_exp(int(SR * 0.08), 40) * 0.5
+    save("hit", mix(a, b), 0.75)
+
+    # Çatırtı (kardan adam dağılması)
+    parts = []
+    for i in range(5):
+        c = lowpass(noise(0.09), 2200 + i * 300) * env_exp(int(SR * 0.09), 35)
+        parts.append(at(c, i * 0.045))
+    boom = sweep(160, 50, 0.35) * env_exp(int(SR * 0.35), 9)
+    save("break", mix(boom, *parts), 0.85)
+
+    # Pes etme: "vah vah"
+    w1 = tone(midi(67), 0.22, "pulse0.3", 0.01) * env_adsr(int(SR * 0.22), 0.01, 0.05, 0.7, 0.05)
+    w2 = sweep(midi(64), midi(58), 0.4, "pulse0.3") * env_adsr(int(SR * 0.4), 0.01, 0.1, 0.7, 0.15)
+    save("surrender", lowpass(mix(w1, at(w2, 0.24)), 3000), 0.6)
+
+    # Penguen "vak!"
+    v = []
+    for k, off in enumerate([0.0, 0.12]):
+        s = sweep(1100 - k * 150, 650, 0.09, "pulse0.2") * env_adsr(int(SR * 0.09), 0.005, 0.02, 0.8, 0.03)
+        v.append(at(lowpass(s, 2600), off))
+    save("penguin", mix(*v), 0.55)
+
+    # Kayma (şşşt)
+    n = noise(0.45)
+    w = highpass(lowpass(n, 5000), 900) * env_adsr(len(n), 0.03, 0.1, 0.6, 0.25)
+    save("slide", w, 0.5)
+
+    # Kayma hamlesi (oyuncu)
+    n = noise(0.25)
+    w = lowpass(n, 3500) * env_adsr(len(n), 0.01, 0.06, 0.5, 0.15)
+    w = mix(w, sweep(300, 900, 0.25, "sine") * 0.2 * env_exp(len(n), 10))
+    save("dash", w, 0.55)
+
+    # Donma: kristal çınlama
+    notes = [88, 91, 95, 100]
+    parts = [at(tone(midi(n), 0.35, "sine") * env_exp(int(SR * 0.35), 10), i * 0.05) for i, n in enumerate(notes)]
+    crack = highpass(noise(0.06), 2000) * env_exp(int(SR * 0.06), 50)
+    save("freeze", mix(crack, *parts), 0.55)
+
+    # Kar toplama (hafif çıtırtı)
+    n = noise(0.07)
+    save("pack", lowpass(n, 2000) * env_exp(len(n), 45), 0.4)
+
+    # Kar bitti (boş "blup")
+    w = sweep(260, 160, 0.14, "tri") * env_adsr(int(SR * 0.14), 0.005, 0.03, 0.6, 0.06)
+    save("empty", w, 0.5)
+
+    # Acıdı (oyuncu vuruldu)
+    w = sweep(520, 180, 0.28, "pulse0.4") * env_adsr(int(SR * 0.28), 0.005, 0.05, 0.6, 0.1)
+    w = mix(lowpass(w, 2200), lowpass(noise(0.1), 1500) * env_exp(int(SR * 0.1), 30) * 0.6)
+    save("hurt", w, 0.7)
+
+    # Kalkan
+    p = [tone(f, 0.5) * env_exp(int(SR * 0.5), 7) for f in (1320, 1980, 2640)]
+    save("shield", mix(p[0], p[1] * 0.5, p[2] * 0.3), 0.5)
+
+    # Yıldız (iki notalı çın)
+    a = tone(midi(83), 0.07, "pulse0.5") * env_adsr(int(SR * 0.07), 0.002, 0.02, 0.7, 0.02)
+    b = tone(midi(88), 0.16, "pulse0.5") * env_exp(int(SR * 0.16), 14)
+    save("coin", lowpass(mix(a, at(b, 0.065)), 5000), 0.45)
+
+    # Güçlendirme (yükselen arpej)
+    seq = [72, 76, 79, 84, 88]
+    parts = [at(tone(midi(n), 0.14, "pulse0.25") * env_exp(int(SR * 0.14), 12), i * 0.06) for i, n in enumerate(seq)]
+    save("powerup", lowpass(mix(*parts), 4500), 0.55)
+
+    # Okul zili (metalik, titreşimli)
+    dur = 1.4
+    t = t_axis(dur)
+    bell = np.zeros_like(t)
+    for f, amp in ((1046, 1.0), (2093, 0.5), (2637, 0.35), (3520, 0.2)):
+        bell += amp * np.sin(2 * np.pi * f * t)
+    trem = 0.6 + 0.4 * np.sign(np.sin(2 * np.pi * 18 * t))
+    bell *= trem * env_adsr(len(t), 0.005, 0.1, 0.8, 0.35)
+    save("bell", lowpass(bell, 6000), 0.45)
+
+    # Teneffüs bitti fanfarı
+    seq = [(72, 0.0, 0.14), (76, 0.14, 0.14), (79, 0.28, 0.14), (84, 0.42, 0.5)]
+    parts = []
+    for n, off, d in seq:
+        x = tone(midi(n), d + 0.15, "pulse0.25") * env_adsr(int(SR * (d + 0.15)), 0.005, 0.05, 0.7, 0.12)
+        y = tone(midi(n - 12), d + 0.15, "tri") * env_adsr(int(SR * (d + 0.15)), 0.005, 0.05, 0.7, 0.12) * 0.6
+        parts.append(at(mix(x, y), off))
+    for n in (76, 79):
+        parts.append(at(tone(midi(n), 0.6, "pulse0.25") * env_adsr(int(SR * 0.6), 0.005, 0.05, 0.6, 0.3) * 0.5, 0.42))
+    save("win", lowpass(mix(*parts), 4500), 0.6)
+
+    # Oyun bitti (hüzünlü inen melodi)
+    seq = [(72, 0.0), (71, 0.22), (69, 0.44), (65, 0.66)]
+    parts = [at(tone(midi(n), 0.3 if i < 3 else 0.7, "tri", 0.01) * env_adsr(int(SR * (0.3 if i < 3 else 0.7)), 0.01, 0.05, 0.7, 0.2), off) for i, (n, off) in enumerate(seq)]
+    save("lose", mix(*parts), 0.6)
+
+    # Övgü (parıltılı glissando)
+    seq = list(range(84, 100, 2))
+    parts = [at(tone(midi(n), 0.12) * env_exp(int(SR * 0.12), 15), i * 0.03) for i, n in enumerate(seq)]
+    save("praise", mix(*parts), 0.45)
+
+    # Boss borusu
+    dur = 1.1
+    h = sum(tone(f, dur, "saw") * a for f, a in ((55, 1.0), (82.4, 0.6), (110, 0.4)))
+    h = lowpass(h, 700) * env_adsr(int(SR * dur), 0.12, 0.2, 0.8, 0.35)
+    save("boss_horn", h, 0.75)
+
+    # Boss zıplaması
+    w = sweep(120, 500, 0.5, "tri") * env_adsr(int(SR * 0.5), 0.05, 0.1, 0.7, 0.2)
+    w = mix(w, lowpass(noise(0.5), 1500) * env_adsr(int(SR * 0.5), 0.1, 0.1, 0.5, 0.2) * 0.4)
+    save("boss_jump", w, 0.6)
+
+    # Boss yere çakılma
+    boom = sweep(90, 35, 0.7) * env_exp(int(SR * 0.7), 5)
+    crunch = lowpass(noise(0.4), 1200) * env_exp(int(SR * 0.4), 9)
+    save("boss_slam", mix(boom, crunch * 0.7), 0.9)
+
+    # Çağırma (sihirli pırıltı)
+    parts = [at(tone(midi(n), 0.2) * env_exp(int(SR * 0.2), 12) * 0.7, i * 0.04) for i, n in enumerate([79, 83, 86, 91, 95, 98])]
+    save("summon", mix(*parts, highpass(noise(0.4), 4000) * env_exp(int(SR * 0.4), 6) * 0.2), 0.5)
+
+    # Boss yenildi: büyük fanfar
+    seq = [(67, 0.0, 0.12), (72, 0.12, 0.12), (76, 0.24, 0.12), (79, 0.36, 0.3), (76, 0.66, 0.12), (79, 0.78, 0.12), (84, 0.9, 0.8)]
+    parts = []
+    for n, off, d in seq:
+        x = tone(midi(n), d + 0.12, "pulse0.25") * env_adsr(int(SR * (d + 0.12)), 0.005, 0.05, 0.7, 0.1)
+        y = tone(midi(n - 12), d + 0.12, "tri") * env_adsr(int(SR * (d + 0.12)), 0.005, 0.05, 0.7, 0.1) * 0.6
+        parts.append(at(mix(x, y), off))
+    save("boss_down", lowpass(mix(*parts), 4500), 0.65)
+
+    # Tık (buton)
+    w = tone(1400, 0.04, "sine") * env_exp(int(SR * 0.04), 80)
+    save("click", w, 0.4)
+
+
+# ---------------------------------------------------------------- müzik
+
+CHORDS = {
+    "C": [48, 55, 60, 64, 67], "Am": [45, 52, 57, 60, 64], "F": [41, 48, 53, 57, 60],
+    "G": [43, 50, 55, 59, 62], "Em": [40, 47, 52, 55, 59], "Dm": [38, 45, 50, 53, 57],
+}
+
+# 8'lik notalar: sayı = MIDI, "-" = uzat, "." = sus
+MELODY_A = [
+    [76, 79, 76, 72, 74, 76, 79, "-"],
+    [81, "-", 79, 76, 72, "-", 76, "-"],
+    [77, 81, 84, 81, 79, 77, 76, 77],
+    [79, "-", "-", 74, 79, "-", 71, "."],
+    [76, 79, 84, 79, 76, 79, 84, 88],
+    [86, 84, 81, 76, 84, "-", 81, "-"],
+    [81, 79, 77, 81, 79, 77, 74, 71],
+    [72, 76, 79, 84, 84, "-", ".", "."],
+]
+MELODY_B = [
+    [84, "-", 81, "-", 77, 81, 84, "-"],
+    [83, "-", 79, "-", 74, 79, 83, "-"],
+    [79, 76, 71, 76, 79, 83, 79, 76],
+    [81, "-", "-", "-", 76, 81, 84, 81],
+    [77, 81, 84, 89, 88, 86, 84, 81],
+    [83, 86, 83, 79, 81, 83, 86, "-"],
+    [84, "-", 79, 76, 79, "-", 76, 74],
+    [72, "-", "-", "-", ".", ".", ".", "."],
+]
+PROG_A = ["C", "Am", "F", "G", "C", "Am", "F", "C"]
+PROG_B = ["F", "G", "Em", "Am", "F", "G", "C", "C"]
+
+
+def render_song(bpm, melody_kind, lead_gain, plucks=True, drums=True, bells=True, pad=False, glock=False):
+    beat = 60.0 / bpm
+    eighth = beat / 2
+    bars = PROG_A + PROG_B + PROG_A + PROG_B
+    mel = MELODY_A + MELODY_B + MELODY_A + MELODY_B
+    total = len(bars) * 4 * beat
+    n_total = int(total * SR) + SR
+    out = np.zeros(n_total)
+
+    def add(x, start):
+        i = int(start * SR)
+        j = min(n_total, i + len(x))
+        out[i:j] += x[: j - i]
+
+    # Melodi
+    for b, bar in enumerate(mel):
+        for k, note in enumerate(bar):
+            if note in ("-", "."):
+                continue
+            length = 1
+            while k + length < 8 and bar[k + length] == "-":
+                length += 1
+            d = length * eighth
+            st = (b * 8 + k) * eighth
+            if glock:
+                x = tone(midi(note), d + 0.5, "sine") + 0.3 * tone(midi(note) * 2.76, d + 0.5, "sine")
+                x *= env_exp(len(x), 5.5)
+            else:
+                x = tone(midi(note), d * 0.95, melody_kind, 0.004) * env_adsr(int(SR * d * 0.95), 0.008, 0.06, 0.7, 0.05)
+                x += 0.5 * tone(midi(note), d * 0.95, "tri") * env_adsr(int(SR * d * 0.95), 0.008, 0.06, 0.7, 0.05)
+            add(x * lead_gain, st)
+    # Bas ve akorlar
+    for b, ch in enumerate(bars):
+        notes = CHORDS[ch]
+        root = notes[0] - 12 if notes[0] > 45 else notes[0]
+        for q in range(4):
+            st = (b * 4 + q) * beat
+            bn = root if q % 2 == 0 else root + 7
+            x = tone(midi(bn), beat * 0.9, "tri") * env_adsr(int(SR * beat * 0.9), 0.005, 0.08, 0.6, 0.06)
+            add(x * 0.55, st)
+            if plucks:
+                for e in (1,):
+                    pst = st + e * eighth
+                    for cn in notes[2:5]:
+                        y = tone(midi(cn), eighth * 0.8, "pulse0.5") * env_exp(int(SR * eighth * 0.8), 18)
+                        add(y * 0.07, pst)
+        if pad:
+            d = 4 * beat
+            for cn in notes[1:5]:
+                y = tone(midi(cn), d, "tri", 0.003, 4.0) * env_adsr(int(SR * d), 0.3, 0.3, 0.7, 0.5)
+                add(y * 0.08, b * 4 * beat)
+    # Davul
+    if drums:
+        kick = sweep(150, 45, 0.18) * env_exp(int(SR * 0.18), 18)
+        snare = mix(lowpass(noise(0.16), 5000) * env_exp(int(SR * 0.16), 22) * 0.6, tone(190, 0.1) * env_exp(int(SR * 0.1), 30) * 0.3)
+        hat = highpass(noise(0.04), 6000) * env_exp(int(SR * 0.04), 90) * 0.35
+        for b in range(len(bars)):
+            for q in range(4):
+                st = (b * 4 + q) * beat
+                if q in (0, 2):
+                    add(kick * 0.9, st)
+                else:
+                    add(snare * 0.55, st)
+                add(hat, st + eighth)
+    # Kızak çıngırakları (kış havası!)
+    if bells:
+        jb = highpass(noise(0.07), 5500) * env_exp(int(SR * 0.07), 50)
+        for b in range(len(bars)):
+            for s in range(8):
+                st = (b * 8 + s) * eighth
+                g = 0.22 if s % 2 == 0 else 0.12
+                add(jb * g * rng.uniform(0.7, 1.0), st)
+    n_song = int(total * SR)
+    # Döngü dikişi: sondaki kuyruğu başa ekle
+    tail = out[n_song:]
+    out = out[:n_song]
+    out[: len(tail)] += tail
+    return out
+
+
+def to_ogg(name):
+    # Müzikleri küçük tutmak için OGG Vorbis'e çevir (ffmpeg gerekir)
+    src = os.path.join(OUT, name + ".wav")
+    dst = os.path.join(OUT, name + ".ogg")
+    if os.system(f'ffmpeg -y -loglevel error -i "{src}" -c:a libvorbis -q:a 3 "{dst}"') == 0:
+        os.remove(src)
+
+
+def music():
+    game = render_song(138, "pulse0.25", 0.32, plucks=True, drums=True, bells=True)
+    save("music_game", lowpass_fast(game, 7000), 0.8)
+    to_ogg("music_game")
+    menu = render_song(100, "sine", 0.4, plucks=False, drums=False, bells=True, pad=True, glock=True)
+    save("music_menu", lowpass_fast(menu, 7000), 0.75)
+    to_ogg("music_menu")
+
+
+if __name__ == "__main__":
+    sfx()
+    music()

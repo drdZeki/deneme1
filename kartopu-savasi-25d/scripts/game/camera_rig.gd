@@ -6,7 +6,7 @@ extends Node3D
 var target: Node3D
 var offset := Vector3(0, 12.0, 11.5)
 var fov := 40.0
-var bounds := Rect2(-24, -17, 48, 37)
+var bounds := Rect2(-23, -16, 46, 33)
 var cam: Camera3D
 var trauma := 0.0
 var zoom := 1.0

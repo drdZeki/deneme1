@@ -249,3 +249,20 @@ func float_text(pos: Vector3, text: String, color := Color.WHITE, size := 56, du
 	tw.tween_property(l, "modulate:a", 0.0, 0.25)
 	tw.parallel().tween_property(l, "outline_modulate:a", 0.0, 0.25)
 	tw.tween_callback(l.queue_free)
+
+
+## Topçunun dev kartopunun düşeceği yeri gösteren kırmızı halka
+func target_ring(pos: Vector3, dur: float, r: float) -> void:
+	var n := Node3D.new()
+	n.position = Vector3(pos.x, 0.06, pos.z)
+	add_child(n)
+	var red := Color("ff3b3b")
+	var ring := B.add(n, B.torus_mesh(r * 0.88, r, 36, 4), B.mat(red, 0.5, {"unshaded": true, "alpha": 0.9}), Vector3.ZERO, Vector3.ZERO, Vector3(1, 0.04, 1), false)
+	var fill := B.add(n, B.cyl_mesh(r * 0.88, r * 0.88, 0.02, 36), B.mat(red, 0.5, {"unshaded": true, "alpha": 0.35}), Vector3.ZERO, Vector3.ZERO, Vector3(0.05, 1, 0.05), false)
+	var cross := B.label3d(n, "!", Vector3(0, 0.05, 0), 140, Color("ffffff"), red)
+	cross.rotation_degrees.x = -90
+	cross.no_depth_test = true
+	var tw := n.create_tween()
+	tw.tween_property(fill, "scale", Vector3.ONE, dur)
+	tw.parallel().tween_property(ring, "scale", Vector3(1.08, 0.04, 1.08), dur * 0.5).set_trans(Tween.TRANS_SINE)
+	tw.tween_callback(n.queue_free)

@@ -19,13 +19,20 @@ func _ready() -> void:
 	_music = AudioStreamPlayer.new()
 	_music.volume_db = -9.0
 	add_child(_music)
-	_music.finished.connect(func(): if GameState.music_on: _music.play())
+	_music.finished.connect(func(): if GameState.music_on and _music.stream: _music.play())
 
 
 func _stream(sound_name: String) -> AudioStream:
 	if not _streams.has(sound_name):
-		var path := "res://assets/audio/%s.wav" % sound_name
-		_streams[sound_name] = load(path) if ResourceLoader.exists(path) else null
+		var st: AudioStream = null
+		for ext in ["wav", "ogg"]:
+			var path := "res://assets/audio/%s.%s" % [sound_name, ext]
+			if ResourceLoader.exists(path):
+				st = load(path)
+				break
+		if st is AudioStreamOggVorbis:
+			(st as AudioStreamOggVorbis).loop = true
+		_streams[sound_name] = st
 	return _streams[sound_name]
 
 
