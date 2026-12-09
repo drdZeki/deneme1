@@ -50,6 +50,13 @@ func take_hit(dmg: int, dir: Vector3, opts := {}) -> void:
 		game.fx.float_text(global_position + Vector3(0, height + 1.0, 0), "KIZDIM!", Color("ff7b7b"), 70)
 		game.shake(0.5)
 		Sfx.play("boss_horn")
+		# Adil olsun: öfkelenince oyuncuya bir sıcak kakao ve bir güçlendirme fırlat
+		var pp: Vector3 = game.player.global_position
+		var away := (pp - global_position)
+		away.y = 0
+		away = away.normalized() if away.length() > 0.1 else Vector3.BACK
+		game.spawn_pickup("cocoa", game.yard.clamp_to_yard(pp + away * 2.5, 2.0), Vector3(0, 6, 0))
+		game.spawn_pickup(Pickup.POWERUPS.pick_random(), game.yard.clamp_to_yard(pp + away.rotated(Vector3.UP, 1.2) * 3.0, 2.0), Vector3(0, 6, 0))
 
 
 func _think(delta: float) -> Vector3:
@@ -135,7 +142,7 @@ func _fan() -> void:
 		var ang := (i - (count - 1) * 0.5) * 0.2
 		var dir := base.rotated(Vector3.UP, ang)
 		var target := global_position + dir * dist + Vector3(0, 0.6, 0)
-		game.throw_ball(origin, target, 11.0, false, {"damage": 1, "size": 1.5})
+		game.throw_ball(origin, target, 9.5 if not _enraged else 10.5, false, {"damage": 1, "size": 1.5})
 	Sfx.play("throw_big", 0.05)
 
 

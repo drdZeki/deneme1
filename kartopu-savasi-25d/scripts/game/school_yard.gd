@@ -67,6 +67,7 @@ func _ready() -> void:
 	_build_snow_piles()
 	_build_trees()
 	_build_details()
+	_build_festival()
 	_build_outside()
 	_build_spawn_points()
 	B.batch(static_root)
@@ -552,6 +553,11 @@ func _fort(c: Vector3, yaw_deg: float) -> void:
 	for i in 4:
 		var t := (i + 0.5) / 4.0 - 0.5
 		B.snow_lump(holder, Vector3(t * 3.4, 1.0, t * t * 2.0), 0.55, 0.35)
+	# Kalenin bir ucunda renkli bayrak
+	var fcol: Color = [C_RED, C_YELLOW, C_GREEN, C_ORANGE, Color("b46cf0"), C_BLUE][_rng.randi() % 6]
+	var fx := 2.1 if _rng.randf() < 0.5 else -2.1
+	B.cyl(holder, 0.035, 0.035, 2.0, Vector3(fx, 1.5, 1.0), C_WOOD)
+	B.add(holder, B.prism_mesh(Vector3(0.5, 0.7, 0.03)), B.mat(fcol, 0.8), Vector3(fx + 0.32, 2.25, 1.0), Vector3(0, 0, -90), Vector3.ONE, false)
 	# Önündeki kartopu stoku
 	for i in 4:
 		B.add(holder, B.sphere_mesh(0.16, 10), B.mat(C_SNOW, 0.9), Vector3(-0.5 + (i % 3) * 0.32, 0.16 + (i / 3) * 0.26, -0.75))
@@ -677,6 +683,106 @@ func _build_details() -> void:
 	for i in 4:
 		B.add(static_root, B.box_mesh(Vector3(0.45, 0.55, 0.02)), B.mat(papers[i]), nb + Vector3(-0.8 + i * 0.53, 1.6 + (i % 2) * 0.12, 0.07), Vector3(0, 0, _rng.randf_range(-6, 6)), Vector3.ONE, false)
 	B.solid_box(collider_root, Vector3(2.6, 2.0, 0.4), nb + Vector3(0, 1, 0))
+
+
+# ================================================================== kar şenliği süsleri
+
+func _build_festival() -> void:
+	# Fenerler arasında zikzak bayrak dizileri (yolun iki yanı)
+	# Yolun iki kenarında fenerden fenere uzanan bayrak dizileri (oyuncuyu örtmesin diye yolun üstünden geçmez)
+	var rows := [[Vector3(-3.6, 0, -14), Vector3(-3.6, 0, -2), Vector3(-3.6, 0, 10), Vector3(-3.6, 0, 20)],
+		[Vector3(3.6, 0, -9), Vector3(3.6, 0, 3), Vector3(3.6, 0, 15)]]
+	for row in rows:
+		for i in row.size() - 1:
+			_bunting(row[i] + Vector3(0, 3.45, 0), row[i + 1] + Vector3(0, 3.45, 0), 0.9)
+	# Salıncak ile kaydırak arasına da bir dizi
+	_bunting(Vector3(-25.5, 3.3, -11.0), Vector3(-25.0, 3.9, -2.5), 0.6)
+	# Bahçe kapısının hemen içinde "KAR ŞENLİĞİ" takı (kamera güneyden baktığı için okunur)
+	var z := 23.3
+	for sx in [-4.4, 4.4]:
+		B.cyl(static_root, 0.09, 0.12, 4.8, Vector3(sx, 2.4, z), C_WOOD_DARK)
+		B.snow_lump(static_root, Vector3(sx, 4.85, z), 0.16, 0.8)
+		B.snow_lump(static_root, Vector3(sx, 0, z), 0.45, 0.4)
+		B.solid_cyl(collider_root, 0.22, 3.0, Vector3(sx, 0, z))
+	B.rod(static_root, Vector3(-4.4, 4.55, z), Vector3(4.4, 4.55, z), 0.025, Color("e9e2d0"), 6)
+	B.box(static_root, Vector3(6.6, 1.15, 0.06), Vector3(0, 4.0, z), Color("e8f4ff"))
+	B.box(static_root, Vector3(6.8, 0.14, 0.08), Vector3(0, 4.6, z), C_RED)
+	B.box(static_root, Vector3(6.8, 0.14, 0.08), Vector3(0, 3.4, z), C_RED)
+	for sx in [-3.35, 3.35]:
+		B.box(static_root, Vector3(0.14, 1.3, 0.08), Vector3(sx, 4.0, z), C_RED)
+		B.rod(static_root, Vector3(sx, 4.6, z), Vector3(sx * 1.31, 4.55, z), 0.02, Color("e9e2d0"), 4)
+	var t := B.label3d(self, "KAR ŞENLİĞİ", Vector3(0.0, 4.0, z + 0.05), 76, Color("2e6fbf"))
+	t.shaded = true
+	# Afişin iki yanında kar tanesi süsleri
+	for sx in [-2.95, 2.95]:
+		for k in 3:
+			B.add(static_root, B.box_mesh(Vector3(0.56, 0.07, 0.02)), B.mat(Color("6fb6f2"), 0.6), Vector3(sx, 4.0, z + 0.05), Vector3(0, 0, k * 60.0), Vector3.ONE, false)
+	# Afişin altında bayrak dizisi
+	_bunting(Vector3(-4.4, 3.3, z), Vector3(-3.3, 3.35, z), 0.15)
+	_bunting(Vector3(3.3, 3.35, z), Vector3(4.4, 3.3, z), 0.15)
+	# Kızaklar (yığınlara ve setlere yaslanmış)
+	_sled(Vector3(-21.5, 0, -4.2), 35.0, C_RED)
+	_sled(Vector3(-23.8, 0, 1.2), -70.0, C_BLUE)
+	_sled(Vector3(23.6, 0, 18.4), 140.0, C_GREEN)
+	_sled(Vector3(-8.4, 0, 18.6), 20.0, C_ORANGE)
+	# Çocukların yaptığı kar meleği izleri ve kardan kalpler
+	for p in [Vector3(-14, 0, 14), Vector3(17, 0, -4.5), Vector3(-1.0, 0, -16.5)]:
+		_snow_angel(p)
+
+
+func _bunting(a: Vector3, b: Vector3, sag: float) -> void:
+	var cols := [C_RED, C_YELLOW, C_BLUE, C_GREEN, C_ORANGE, Color("b46cf0")]
+	var d := b - a
+	var length := Vector2(d.x, d.z).length()
+	var yaw := rad_to_deg(atan2(-d.z, d.x))
+	var steps := 10
+	var prev := a
+	for i in range(1, steps + 1):
+		var k := float(i) / steps
+		var q := a.lerp(b, k) - Vector3(0, sin(k * PI) * sag, 0)
+		B.rod(static_root, prev, q, 0.018, Color("f2efe6"), 4)
+		prev = q
+	var n := int(length / 0.55)
+	for i in n:
+		var k := (i + 0.5) / n
+		var q := a.lerp(b, k) - Vector3(0, sin(k * PI) * sag, 0)
+		var c: Color = cols[i % cols.size()]
+		B.add(static_root, B.prism_mesh(Vector3(0.32, 0.42, 0.02)), B.mat(c, 0.8), q - Vector3(0, 0.22, 0), Vector3(0, yaw, 180), Vector3.ONE, false)
+
+
+func _sled(p: Vector3, yaw: float, col: Color) -> void:
+	var h := Node3D.new()
+	h.position = p
+	h.rotation_degrees = Vector3(0, yaw, 0)
+	static_root.add_child(h)
+	# Kızak hafifçe eğik dursun (ön ucu karın üstünde)
+	var body := Node3D.new()
+	body.rotation_degrees.x = -12
+	body.position.y = 0.12
+	h.add_child(body)
+	for sx in [-0.32, 0.32]:
+		B.box(body, Vector3(0.06, 0.06, 1.4), Vector3(sx, 0.0, 0.0), C_METAL)
+		B.add(body, B.torus_mesh(0.14, 0.2, 12, 6), B.mat(C_METAL), Vector3(sx, 0.17, -0.7), Vector3(0, 90, 0), Vector3(1, 1, 1))
+		for zz in [-0.4, 0.4]:
+			B.box(body, Vector3(0.05, 0.22, 0.05), Vector3(sx, 0.12, zz), C_METAL)
+	B.box(body, Vector3(0.8, 0.07, 1.2), Vector3(0, 0.25, 0.05), col)
+	for i in 3:
+		B.box(body, Vector3(0.82, 0.02, 0.05), Vector3(0, 0.29, -0.35 + i * 0.35), col.darkened(0.25))
+	B.box(body, Vector3(0.6, 0.04, 0.5), Vector3(0, 0.3, 0.25), C_SNOW)
+	# Çekme ipi
+	B.rod(body, Vector3(-0.25, 0.3, -0.75), Vector3(0.1, 0.02, -1.3), 0.015, C_YELLOW, 4)
+	B.rod(body, Vector3(0.25, 0.3, -0.75), Vector3(0.1, 0.02, -1.3), 0.015, C_YELLOW, 4)
+
+
+func _snow_angel(p: Vector3) -> void:
+	# Basık, hafif gölgeli girintiler: gövde, kanatlar ve bacaklar
+	var c := C_SNOW_SHADE
+	var r := static_root
+	B.add(r, B.sphere_mesh(0.5, 12), B.mat(c, 0.95), p + Vector3(0, 0.0, 0), Vector3.ZERO, Vector3(0.75, 0.03, 1.2), false)
+	B.add(r, B.sphere_mesh(0.3, 12), B.mat(c, 0.95), p + Vector3(0, 0.0, -0.85), Vector3.ZERO, Vector3(1, 0.03, 1), false)
+	for sx in [-1.0, 1.0]:
+		B.add(r, B.sphere_mesh(0.5, 12), B.mat(c, 0.95), p + Vector3(sx * 0.65, 0.0, -0.3), Vector3(0, sx * 35.0, 0), Vector3(1.4, 0.03, 0.5), false)
+		B.add(r, B.sphere_mesh(0.4, 12), B.mat(c, 0.95), p + Vector3(sx * 0.35, 0.0, 0.75), Vector3(0, sx * 20.0, 0), Vector3(0.6, 0.03, 1.1), false)
 
 
 func _lamp(p: Vector3) -> void:
