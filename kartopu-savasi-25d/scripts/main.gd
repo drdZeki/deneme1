@@ -7,8 +7,11 @@ var current: Node = null
 
 func _ready() -> void:
 	var args := GameState.args
-	if args.get("scene", "menu") == "menu":
+	var scene := String(args.get("scene", "menu"))
+	if scene == "menu":
 		show_menu()
+	elif scene == "icon":
+		_swap(IconScene.new())
 	else:
 		start_game()
 	if args.has("shots"):

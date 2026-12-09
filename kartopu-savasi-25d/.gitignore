@@ -7,3 +7,6 @@ build/
 *.apk
 *.aab
 *.keystore
+# Bilinçli olarak depoya eklenen, herkese açık şifreli ("android") hata ayıklama anahtarı:
+# APK güncellemeleri aynı imzayla gelsin, kayıtlar silinmesin diye.
+!signing/debug.keystore

@@ -2,6 +2,12 @@ name: APK Derle
 
 on:
   push:
+    paths:
+      - "app/**"
+      - "gradle/**"
+      - "*.kts"
+      - "gradle.properties"
+      - ".github/workflows/android.yml"
   workflow_dispatch:
 
 permissions:
