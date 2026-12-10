@@ -39,6 +39,8 @@ var gfx_auto_level := -1  ## Otomatik modun bu cihazda bulduğu seviye (-1: hen�
 var perf_overlay := false  ## Performans göstergesi
 var easy := false  ## Kolay mod: daha çok can, daha az düşman (küçük çocuklar için)
 var tutorial_done := false
+## İzlenen hikâye sahneleri (örn. "acilis"): bir kez kendiliğinden oynar
+var story_seen: Array = []
 
 ## Komut satırı argümanları (test için: --scene=game --bot --shots=...)
 var args: Dictionary = {}
@@ -74,6 +76,7 @@ func save_data() -> void:
 	c.set_value("oyun", "best_wave", best_wave)
 	c.set_value("oyun", "stars", stars)
 	c.set_value("oyun", "tutorial_done", tutorial_done)
+	c.set_value("oyun", "story_seen", story_seen)
 	c.set_value("gardirop", "owned_hats", owned_hats)
 	c.set_value("gardirop", "hat", hat)
 	c.set_value("gardirop", "coat_idx", coat_idx)
@@ -100,6 +103,7 @@ func load_data() -> void:
 	best_wave = c.get_value("oyun", "best_wave", 0)
 	stars = c.get_value("oyun", "stars", 0)
 	tutorial_done = c.get_value("oyun", "tutorial_done", false)
+	story_seen = c.get_value("oyun", "story_seen", [])
 	owned_hats = c.get_value("gardirop", "owned_hats", ["bere"])
 	hat = c.get_value("gardirop", "hat", "bere")
 	coat_idx = c.get_value("gardirop", "coat_idx", 0)
@@ -113,6 +117,16 @@ func load_data() -> void:
 	gfx_custom = c.get_value("goruntu", "custom", {})
 	gfx_auto_level = c.get_value("goruntu", "auto_level", -1)
 	perf_overlay = c.get_value("goruntu", "perf_overlay", false)
+
+
+func story_was_seen(id: String) -> bool:
+	return story_seen.has(id)
+
+
+func mark_story_seen(id: String) -> void:
+	if not story_seen.has(id):
+		story_seen.append(id)
+		save_data()
 
 
 ## Telefonu kısaca titretir (ayarlardan kapatılabilir).

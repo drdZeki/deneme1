@@ -2,7 +2,9 @@ extends Node
 ## Ana sahne: menü ile oyun arasında geçiş yapar.
 ## Test için: --scene=game|menu, --bot, --shots=1.5:/yol/a.png,4:/yol/b.png, --quit=8,
 ## --inside (okulun içinden başla), --rooms=1a,muzik (kurtarılmış odalar), --dooropen,
-## --census (çizilen düğümleri say), --hide=Static+Dynamic (çizim çağrısı ölçümü)
+## --census (çizilen düğümleri say), --hide=Static+Dynamic (çizim çağrısı ölçümü),
+## --intro (açılış sahnesini her seferinde oynat), --nointro (hiç oynatma),
+## --skipat=6 (sahneyi 6. saniyede atla), --tapevery=0.8 (konuşmaları dokunarak hızlandır)
 
 var current: Node = null
 

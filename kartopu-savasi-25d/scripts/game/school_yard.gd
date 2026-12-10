@@ -37,6 +37,7 @@ var _time := 0.0
 var _doors: Array[Node3D] = []
 var _door_guide: Node3D
 var _door_open := false
+var _door_ice: Node3D
 
 
 func _ready() -> void:
@@ -104,6 +105,71 @@ func set_door_open(open: bool) -> void:
 
 func is_door_open() -> bool:
 	return _door_open
+
+
+## Hikâye: Buz Profesörü okulun kapısını buzla kilitler; zil ilk çalınca buz kırılır.
+func set_door_iced(on: bool, animate := false) -> void:
+	if on == is_door_iced():
+		return
+	if not on:
+		_door_ice.queue_free()
+		_door_ice = null
+		return
+	var n := Node3D.new()
+	n.position = Vector3(0, 0.5, -HALF_D + 0.42)
+	dynamic_root.add_child(n)
+	_door_ice = n
+	var ice := B.mat(Color("bfefff"), 0.05, {"alpha": 0.62, "emit": 0.45, "spec": 1.0})
+	var slab := B.add(n, B.box_mesh(Vector3(4.3, 3.7, 0.45)), ice, Vector3(0, 1.85, 0))
+	slab.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# Üst kenarda ve yanlarda sivri buz kristalleri
+	var spikes := [[-1.9, 3.7, 0.38, 1.3, -18], [-1.1, 3.75, 0.3, 0.9, -6], [-0.3, 3.8, 0.42, 1.5, 4],
+		[0.6, 3.75, 0.32, 1.0, 12], [1.5, 3.7, 0.4, 1.35, 20], [-2.2, 1.0, 0.36, 1.2, -70],
+		[2.2, 1.4, 0.34, 1.1, 68], [-2.15, 2.6, 0.3, 0.9, -55], [2.15, 2.9, 0.28, 0.8, 50]]
+	for s in spikes:
+		var sp := B.add(n, B.cyl_mesh(0.0, s[2], s[3], 6), ice, Vector3(s[0], s[1] + s[3] * 0.3, 0), Vector3(0, 30, s[4]))
+		sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# Yerde buz birikintisi
+	for i in 7:
+		var x := -2.4 + i * 0.8
+		var lump := B.add(n, B.sphere_mesh(0.42, 6), ice, Vector3(x, 0.05, 0.25), Vector3(0, i * 37.0, 0), Vector3(1.0, 0.55 + (i % 3) * 0.2, 0.8))
+		lump.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# Ortada parlayan kar tanesi mührü
+	var seal := B.mat(Color("eaffff"), 0.3, {"emit": 1.6})
+	for k in 3:
+		B.add(n, B.box_mesh(Vector3(1.5, 0.12, 0.05)), seal, Vector3(0, 1.9, 0.25), Vector3(0, 0, k * 60.0), Vector3.ONE, false)
+		for e in [-1.0, 1.0]:
+			var ang := deg_to_rad(k * 60.0)
+			var tip: Vector3 = Vector3(cos(ang), sin(ang), 0) * 0.62 * e
+			B.add(n, B.box_mesh(Vector3(0.36, 0.08, 0.05)), seal, Vector3(0, 1.9, 0.25) + tip, Vector3(0, 0, k * 60.0 + 60.0), Vector3.ONE, false)
+	if animate:
+		n.scale = Vector3(1.0, 0.02, 1.0)
+		var tw := n.create_tween()
+		tw.tween_property(n, "scale", Vector3.ONE, 0.7).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+func is_door_iced() -> bool:
+	return _door_ice != null and is_instance_valid(_door_ice)
+
+
+## Kapıdaki buzu parçalara ayırarak kırar
+func break_door_ice() -> void:
+	if not is_door_iced():
+		return
+	var c := _door_ice.global_position + Vector3(0, 1.8, 0)
+	set_door_iced(false)
+	var ice := B.mat(Color("bfefff"), 0.1, {"emit": 0.3})
+	for i in 14:
+		var chunk := MeshInstance3D.new()
+		chunk.mesh = B.box_mesh(Vector3(0.4, 0.4, 0.22))
+		chunk.material_override = ice
+		chunk.scale = Vector3.ONE * randf_range(0.6, 1.5)
+		var p := c + Vector3(randf_range(-2.0, 2.0), randf_range(-1.4, 1.6), 0.3)
+		game.fx.debris(chunk, p, Vector3(randf_range(-3, 3), randf_range(3, 8), randf_range(2, 6)), 1.8, 0.1)
+	game.fx.poof(c, Color("cfefff"), 2.0)
+	game.fx.sparkle(c, Color("9fe8ff"), 20)
+	Sfx.play("ice_break")
+	game.shake(0.4)
 
 
 func door_point() -> Vector3:

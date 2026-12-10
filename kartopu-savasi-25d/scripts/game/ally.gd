@@ -2,6 +2,7 @@ class_name Ally
 extends Node3D
 ## Kardan Dost: oyuncunun yanında zıplayarak gezen, düşmanlara kartopu atan
 ## dost kardan adam. Bir süre sonra el sallayıp vedalaşır.
+## Hikâyede bu, açılış sahnesinde çocukların yaptığı kardan adam PAMUK'tur.
 
 var game: Game
 var sm: SnowmanModel
@@ -24,7 +25,7 @@ func _ready() -> void:
 	sm = SnowmanModel.new().configure({"angry": false, "hat": "bere", "hat_color": Color("4cc37a"), "scarf_color": Color("ffc93c"), "body_color": Color("fbfdff")})
 	sm.scale = Vector3.ONE * 0.85
 	add_child(sm)
-	var l := B.label3d(self, "DOST", Vector3(0, 2.2, 0), 40, Color("bfffe8"), Color("1d6f5a"), true)
+	var l := B.label3d(self, "PAMUK", Vector3(0, 2.2, 0), 40, Color("bfffe8"), Color("1d6f5a"), true)
 	l.no_depth_test = true
 	game.fx.poof(global_position + Vector3(0, 0.8, 0), Color("bfffe8"), 1.5)
 

@@ -69,6 +69,12 @@ func play_music(track: String) -> void:
 		_music.play()
 
 
+## Müziği durdurur (hikâye sahnelerinde sessiz, gergin anlar için)
+func stop_music() -> void:
+	_music.stop()
+	_music.stream = null
+
+
 func set_music_enabled(on: bool) -> void:
 	GameState.music_on = on
 	if on:

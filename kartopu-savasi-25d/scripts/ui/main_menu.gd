@@ -479,6 +479,13 @@ func _show_settings() -> void:
 		Gfx.set_overlay(not GameState.perf_overlay)
 		perf_txt.call())
 	grid.add_child(perf)
+	# Açılış sahnesini yeniden izle: sahne "izlenmedi" sayılır ve oyun hemen başlar
+	var story := UiKit.button("HİKÂYEYİ YENİDEN İZLE", Color("ff6fae"), 30, 694)
+	story.pressed.connect(func():
+		GameState.story_seen.erase("acilis")
+		GameState.save_data()
+		play_pressed.emit())
+	v.add_child(story)
 	var gfx := UiKit.button("GÖRÜNTÜ VE PERFORMANS", Color("2fb6a8"), 30, 694)
 	gfx.pressed.connect(func():
 		var gp := GfxPanel.new()

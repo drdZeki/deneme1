@@ -4,6 +4,7 @@
 Hazır ses dosyası kullanılmaz; her şey bu betikle üretilir.
 Kullanım:  python3 tools/gen_audio.py          (hepsi; çıktı: assets/audio/*.wav)
            python3 tools/gen_audio.py school   (yalnız okul içi sesleri ve müziği)
+           python3 tools/gen_audio.py story    (yalnız hikâye sahnelerinin sesleri ve müziği)
 """
 import os
 import wave
@@ -349,6 +350,98 @@ def school_sfx():
     save("magic", mix(pad, shimmer, *parts), 0.6)
 
 
+# ---------------------------------------------------------------- hikâye sahneleri
+
+def story_sfx():
+    # Konuşma "bip"i: harf harf yazarken çalar, perdesi konuşana göre kodda değişir
+    d = 0.06
+    x = tone(midi(76), d, "tri") * env_adsr(int(SR * d), 0.003, 0.02, 0.5, 0.03)
+    x = mix(x, 0.25 * tone(midi(88), d, "sine") * env_exp(int(SR * d), 40))
+    save("talk", lowpass(x, 3800), 0.35)
+
+    # Gök gürültüsü: çatırtı + uzun gürleme
+    dur = 2.4
+    crack = highpass(noise(0.25), 1200) * env_exp(int(SR * 0.25), 14)
+    rumble = lowpass_fast(noise(dur), 160) * env_adsr(int(SR * dur), 0.05, 0.4, 0.6, 1.4)
+    t = t_axis(dur)
+    rumble *= 0.7 + 0.3 * np.sin(2 * np.pi * 3.1 * t) * np.sin(2 * np.pi * 1.3 * t)
+    boom = sweep(70, 32, 1.2) * env_exp(int(SR * 1.2), 3)
+    save("thunder", mix(crack * 0.5, rumble * 2.5, boom * 0.8), 0.9)
+
+    # Kötü karakter girişi: "dan dan daaan!" (kalın, titreşimli bakır sesi + timpani)
+    parts = []
+    for n, off, dd in ((50, 0.0, 0.22), (49, 0.28, 0.22), (45, 0.58, 1.5)):
+        x = sum(tone(midi(n + o), dd, "saw", 0.006, 5.0) * g for o, g in ((0, 1.0), (12, 0.5), (7, 0.35)))
+        x = lowpass(x, 900) * env_adsr(int(SR * dd), 0.03, 0.1, 0.8, min(0.5, dd * 0.6))
+        tim = sweep(midi(n - 12) * 1.5, midi(n - 12), 0.4) * env_exp(int(SR * 0.4), 7)
+        parts.append(at(mix(x, tim * 0.9), off))
+    shimmer = highpass(noise(1.6), 6000) * env_adsr(int(SR * 1.6), 0.4, 0.3, 0.5, 0.8) * 0.06
+    save("villain", mix(*parts, at(shimmer, 0.5)), 0.85)
+
+    # Soğuk rüzgâr uğultusu
+    dur = 3.2
+    t = t_axis(dur)
+    w = bandnoise(dur, 250, 1400)
+    w *= (0.45 + 0.55 * np.sin(2 * np.pi * 0.42 * t + 0.6) ** 2) * env_adsr(len(t), 0.6, 0.3, 0.8, 1.0)
+    f = 520 + 160 * np.sin(2 * np.pi * 0.35 * t)
+    howl = np.sin(np.cumsum(2 * np.pi * f / SR)) * env_adsr(len(t), 0.9, 0.3, 0.5, 1.0) * 0.06
+    save("wind", mix(w, howl), 0.6)
+
+    # Parıltı (havuç burun takılınca, sevgi büyüsü)
+    seq = [84, 88, 91, 96, 100]
+    parts = [at(tone(midi(n), 0.4) * env_exp(int(SR * 0.4), 9) * (1.0 - i * 0.12), i * 0.055) for i, n in enumerate(seq)]
+    parts += [at(0.3 * tone(midi(n) * 2.0, 0.3) * env_exp(int(SR * 0.3), 14), i * 0.055 + 0.02) for i, n in enumerate(seq)]
+    save("twinkle", mix(*parts, highpass(noise(0.5), 6000) * env_exp(int(SR * 0.5), 6) * 0.12), 0.5)
+
+    # Buz büyüsü ışını: vınlayan, titreyen inen ses + kristal çınlamaları
+    dur = 1.3
+    t = t_axis(dur)
+    f = 1400 * np.exp(-t * 1.2) + 300 + 60 * np.sin(2 * np.pi * 23 * t)
+    zap = osc_from_phase(np.cumsum(2 * np.pi * f / SR), "pulse0.3") * env_adsr(len(t), 0.02, 0.2, 0.7, 0.5)
+    zap = lowpass(zap, 3500) * (0.7 + 0.3 * np.sin(2 * np.pi * 31 * t))
+    bells = [at(tone(rng.uniform(2500, 5000), 0.4) * env_exp(int(SR * 0.4), 12) * 0.25, rng.uniform(0.1, 0.9)) for _ in range(10)]
+    save("spell", mix(zap * 0.6, *bells, highpass(noise(dur), 5000) * env_adsr(len(t), 0.1, 0.2, 0.5, 0.5) * 0.1), 0.6)
+
+    # Hızlı geçiş "vuuş"u
+    dur = 0.55
+    t = t_axis(dur)
+    sw = bandnoise(dur, 400, 3000) * np.sin(np.pi * t / dur) ** 2
+    save("whoosh", sw, 0.5)
+
+
+# Kötü Profesör ezgisi: parmak ucunda yürüyen, sinsi ama komik bir marş (la minör)
+MELODY_V_A = [
+    [57, ".", 60, ".", 64, ".", 63, 64],
+    [65, ".", 64, ".", 60, ".", ".", "."],
+    [57, ".", 60, ".", 64, ".", 63, 64],
+    [69, "-", 68, ".", 64, ".", ".", "."],
+    [62, ".", 65, ".", 69, ".", 68, 69],
+    [71, ".", 69, ".", 65, ".", ".", "."],
+    [64, ".", 68, ".", 71, ".", 74, 72],
+    [71, "-", 69, ".", 68, ".", 64, "."],
+]
+MELODY_V_B = [
+    [69, 72, 76, 72, 69, ".", 64, "."],
+    [65, 69, 72, 69, 65, ".", 60, "."],
+    [62, 65, 69, 65, 62, ".", 57, "."],
+    [64, ".", 68, ".", 71, "-", ".", "."],
+    [69, 72, 76, 72, 69, ".", 64, "."],
+    [65, 69, 72, 69, 74, ".", 72, "."],
+    [71, ".", 68, ".", 64, ".", 68, 71],
+    [69, "-", "-", ".", 57, ".", ".", "."],
+]
+PROG_V_A = ["Am", "F", "Am", "E", "Dm", "F", "E", "E"]
+PROG_V_B = ["Am", "F", "Dm", "E", "Am", "F", "E", "Am"]
+
+
+def story_music():
+    villain = render_song(104, "pulse0.25", 0.3, plucks=True, drums=True, bells=False, pad=True,
+                          mel_a=MELODY_V_A, mel_b=MELODY_V_B, prog_a=PROG_V_A, prog_b=PROG_V_B,
+                          marimba_lead=True, light_drums=True)
+    save("music_villain", lowpass_fast(villain, 6000), 0.75)
+    to_ogg("music_villain")
+
+
 # ---------------------------------------------------------------- müzik
 
 CHORDS = {
@@ -525,8 +618,13 @@ if __name__ == "__main__":
     if "school" in sys.argv[1:]:
         school_sfx()
         school_music()
+    elif "story" in sys.argv[1:]:
+        story_sfx()
+        story_music()
     else:
         sfx()
         school_sfx()
+        story_sfx()
         music()
         school_music()
+        story_music()

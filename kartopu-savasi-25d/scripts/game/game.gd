@@ -54,6 +54,8 @@ var _banked_stars := 0
 var _door_t := 0.0
 var _fade: ColorRect
 var _fade_label: Label
+## Oynayan hikâye sahnesi (yoksa null)
+var story: Story = null
 
 
 func _ready() -> void:
@@ -105,6 +107,13 @@ func _ready() -> void:
 	if not GameState.tutorial_done and not GameState.bot:
 		_tut_step = 1
 		_tut_t = 1.0
+	# Hikâye: ilk oyunda açılış sahnesi oynar (Buz Profesörü okulun kapısını dondurur).
+	# Sahne yoksa kapı zaten buzla kilitli başlar; zil ilk çalınca buz kırılır.
+	if _wants_intro():
+		state = "cutscene"
+		play_story.call_deferred("acilis")
+	else:
+		yard.set_door_iced(true)
 	# Test: doğrudan okulun içinden başla / kapı açık başla
 	if GameState.args.has("inside"):
 		if GameState.args.has("rooms"):
@@ -118,6 +127,11 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_time += delta
+	if state == "cutscene":
+		# Hikâye sahnesi: Esc/P sahneyi atlar; teneffüs ve ipuçları beklemede
+		if Inp.take_pressed("pause") and story != null:
+			story.request_skip()
+		return
 	if Inp.take_pressed("pause"):
 		toggle_pause()
 	if get_tree().paused:
@@ -394,7 +408,7 @@ func collect(kind: String, pos: Vector3) -> void:
 			var a := Ally.new().setup(self, player.global_position + Vector3(1.5, 0, 1.0))
 			allies.append(a)
 			add_child(a)
-			fx.float_text(pos + Vector3(0, 1.8, 0), info.name + "!", info.color.lightened(0.3), 50)
+			fx.float_text(pos + Vector3(0, 1.8, 0), "PAMUK GELDİ!", info.color.lightened(0.3), 50)
 		"shield":
 			player.buffs["shield"] = 30.0
 			fx.float_text(pos + Vector3(0, 1.8, 0), info.name + "!", info.color.lightened(0.3), 50)
@@ -465,7 +479,11 @@ func bank_progress() -> void:
 
 
 ## Android geri tuşu: mola menüsünü aç/kapat; oyun bittiyse ana menüye dön.
+## Hikâye sahnesi oynarken sahneyi atlar.
 func on_back() -> void:
+	if state == "cutscene" and story != null and not get_tree().paused:
+		story.request_skip()
+		return
 	if state == "over":
 		if _over_panel:
 			bank_progress()
@@ -505,6 +523,41 @@ func _on_player_died() -> void:
 	_over_panel.to_menu.connect(func(): request_menu.emit())
 	ui.add_child(_over_panel)
 
+# ================================================================== hikâye
+
+## Açılış sahnesi ilk oyunda bir kez kendiliğinden oynar (--intro ile her zaman, --nointro ile hiç)
+func _wants_intro() -> bool:
+	var a := GameState.args
+	if GameState.bot or a.has("nointro") or a.has("inside") or a.has("dooropen") or a.has("showcase") or a.has("wave"):
+		return false
+	return a.has("intro") or not GameState.story_was_seen("acilis")
+
+
+## Bir hikâye sahnesini oynatır; bitince (ya da atlanınca) oyun kaldığı yerden sürer.
+func play_story(id: String) -> void:
+	state = "cutscene"
+	story = Story.new().setup(self)
+	add_child(story)
+	# Test kancaları: sahneyi belli bir anda atla / belli aralıklarla ekrana dokun
+	var a := GameState.args
+	if a.has("skipat"):
+		var s := story
+		get_tree().create_timer(float(a["skipat"])).timeout.connect(func(): if is_instance_valid(s): s.request_skip())
+	if a.has("tapevery"):
+		var tm := Timer.new()
+		tm.wait_time = float(a["tapevery"])
+		tm.autostart = true
+		story.add_child(tm)
+		tm.timeout.connect(func(): story._advance = true)
+	await story.play(id)
+	story.queue_free()
+	story = null
+	GameState.mark_story_seen(id)
+	match id:
+		"acilis":
+			state = "intro"
+			_state_t = 0.5
+
 # ================================================================== okul macerası
 
 ## 3., 7., 11., 15… teneffüsten sonra zil çalar ve okulun kapısı açılır.
@@ -517,6 +570,9 @@ func _school_due() -> bool:
 func _open_school_door() -> void:
 	state = "school_open"
 	_door_t = 45.0
+	# Zil çalınca Profesör'ün buz kilidi kırılır
+	if yard.is_door_iced():
+		yard.break_door_ice()
 	yard.set_door_open(true)
 	# Kamera biraz daha yukarı bakabilsin: kapı görünsün
 	cam_rig.bounds = yard.camera_bounds.grow_side(SIDE_TOP, 3.5)

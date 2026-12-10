@@ -6,6 +6,7 @@
 kızgın kardan adamlara, yaramaz çocuklara ve kayan penguenlere kartopu at, her 5. teneffüste
 gelen **Kar Kralı**'nı yen. Zil çalınca **okulun içine gir**: Buz Profesörü'nün dondurduğu
 sınıfları tek tek kurtar! Topladığın yıldızlarla gardıroptan yeni şapkalar al.
+Oyun, Buz Profesörü'nün okulu dondurduğu bir **açılış sahnesiyle** başlar.
 
 Çocuklar için tasarlanmış, Godot 4.7 ile yapılmış 2.5D (yukarıdan, eğik kameralı 3D) bir mobil oyun.
 
@@ -26,6 +27,32 @@ Tüm sürümler: https://github.com/drdZeki/deneme1/releases
 
 APK, `kartopu-savasi-25d/` klasöründe bir değişiklik her push edildiğinde GitHub Actions
 (`.github/workflows/kartopu-25d.yml`) tarafından otomatik derlenir ve sürüm sayfasına yüklenir.
+
+## 📖 Hikâye: Kardelen İlkokulu ve Sonsuz Kış
+
+Kar Şenliği sabahı sen, **Ece** ve **Can** bahçede bir kardan adam yaparsınız. Havuç burnunu
+sen takarsın ve adını **Pamuk** koyarsınız. Tam o sırada gökyüzü kararır, okulun çatısında
+**Buz Profesörü** belirir: baharın hiç gelmemesini, okulun sonsuza dek kışta kalmasını ister.
+Okulun kapısını buzla kilitler, bahçedeki kardan adamları kızgın birer savaşçı olarak uyandırır.
+Pamuk'a ise büyüsü işlemez, çünkü onu sevgiyle yaptınız: Pamuk senin dostun olur.
+Oyundaki **KARDAN DOST** güçlendirmesi aslında Pamuk'tur.
+
+| | |
+|---|---|
+| ![Kardan adamımız bitti!](docs/kartopu-25d/hikaye-cocuklar.jpg) | ![Buz Profesörü çatıda](docs/kartopu-25d/hikaye-profesor.jpg) |
+| ![Kapı buzla kilitlendi](docs/kartopu-25d/hikaye-buz-kapi.jpg) | ![Pamuk canlandı](docs/kartopu-25d/hikaye-pamuk.jpg) |
+
+- Açılış sahnesi **ilk oyunda bir kez** kendiliğinden oynar. Yeniden izlemek için:
+  **Ayarlar → HİKÂYEYİ YENİDEN İZLE**.
+- Sahne oyunun kendi 3D dünyasında, oyunun karakterleriyle oynar. Kamera kayar, gökyüzü kararır,
+  büyü ışınları ve dalgaları çıkar.
+- Konuşmalar altta, konuşanın **kodla çizilmiş portresi** ve renkli adıyla yazılır. Yazı harf harf
+  akar (her konuşanın kendi "bip" sesi vardır). **Ekrana dokun:** yazı hemen tamamlanır, bir daha
+  dokununca sonraki satıra geçilir. Dokunmazsan okuma süresi kadar bekler.
+- **ATLA** tuşu (ya da telefonun geri tuşu) sahneyi atlar. Atlanınca da kapı buzla kilitli kalır.
+- Zil ilk çaldığında okulun kapısındaki **buz kilidi kırılır**.
+- Sahnelerin metni `scripts/story/story.gd` dosyasındadır. Her `say(...)` satırı bir konuşma
+  balonudur, değiştirmek kolaydır.
 
 ## 🎮 Nasıl oynanır?
 
@@ -64,7 +91,7 @@ Klavyeyle de oynanır: **WASD/oklar** yürü, **Boşluk/J** at (basılı tut: de
 
 ### Güçlendirmeler
 **SICAK KAKAO** (+1 can) · **ÜÇLÜ ATIŞ** · **DEV KARTOPU** · **BUZ TOPU** (dondurur) ·
-**HIZLI BOT** · **KALKAN** · **KARDAN DOST** (senin için savaşan yardımcı kardan adam)
+**HIZLI BOT** · **KALKAN** · **KARDAN DOST** (senin için savaşan dostun Pamuk)
 
 ### 🏫 Okul Macerası
 **3. teneffüsten sonra** (ve sonra her 4 teneffüste bir) **zil çalar, okulun kapısı açılır.**
@@ -144,6 +171,9 @@ kartopu-savasi-25d/
   scripts/ui/               ana menü, gardırop, arayüz, dokunmatik kontroller, mola/oyun sonu
   scripts/game/game_map.gd  haritaların ortak temeli (bahçe ve okulun içi), bölge/kapı yol bulma
   scripts/game/school_*.gd  okulun içi, sınıf eşyaları, vurulabilir eşyalar
+  scripts/story/            hikâye sahneleri: story.gd (senaryo), cutscene.gd (sahne oynatıcı:
+                            kamera, yürüme, konuşma, ışık, efekt, ATLA), story_ui.gd (konuşma
+                            kutusu, sinema bantları), portraits.gd (kodla çizilen portreler)
   shaders/                  parıldayan kar zemini, buz, dalgalanan bayrak, yumuşak gölge,
                             okul zeminleri (parke/halı/karo + eriyen buz)
   assets/                   Baloo 2 yazı tipi (OFL), kodla üretilen sesler ve müzikler
@@ -155,13 +185,16 @@ kartopu-savasi-25d/
   Statik bahçe ve okul malzemeye göre birleştirilerek (mesh batching) telefonda az çizim çağrısıyla
   çizilir; yalnız rengi farklı malzemeler köşe rengine (vertex color) yazılıp tek malzemede toplanır
   (okulun içinde ~650 → ~75 statik çizim).
-- **Tüm sesler ve üç müzik parçası** (menü, bahçe, okulun içi) `tools/gen_audio.py` ile numpy
-  kullanılarak sentezlendi.
+- **Tüm sesler ve dört müzik parçası** (menü, bahçe, okulun içi, Buz Profesörü'nün sinsi ezgisi)
+  `tools/gen_audio.py` ile numpy kullanılarak sentezlendi (`python3 tools/gen_audio.py story`
+  yalnız hikâye seslerini üretir).
 - Mobil için GL Compatibility oluşturucu, yatay ekran, çoklu dokunma, telefon titreşimi,
   geri tuşu desteği, uygulama arka plana geçince otomatik mola.
 - Test kolaylığı için komut satırı seçenekleri: `--scene=game`, `--bot` (kendi kendine oynar),
   `--wave=5`, `--nosave`, `--shots=2:/yol/a.png`, `--inside` (okulun içinden başla),
-  `--rooms=1a,muzik` (kurtarılmış sınıflar), `--dooropen`, `--census` (çizim analizi).
+  `--rooms=1a,muzik` (kurtarılmış sınıflar), `--dooropen`, `--census` (çizim analizi),
+  `--intro` / `--nointro` (açılış sahnesini her zaman / hiç oynatma), `--skipat=6` (sahneyi
+  6. saniyede atla), `--tapevery=1.5` (konuşmaları dokunarak hızlandır).
 
 ---
 

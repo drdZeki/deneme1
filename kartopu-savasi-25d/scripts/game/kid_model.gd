@@ -33,6 +33,8 @@ var walk := 0.0
 var crouch := 0.0
 var charge := 0.0
 var cheer := 0.0
+## Sağ kolu öne uzatma (hikâye sahneleri: kardan adama havuç takmak gibi)
+var reach := 0.0
 var show_ball := true
 
 var _meshes: Array[MeshInstance3D] = []
@@ -290,6 +292,8 @@ func _process(delta: float) -> void:
 		ra = lerpf(ra, -2.9 - wave, _cheer_s)
 	if charge > 0.01:
 		ra = lerpf(ra, -2.5, charge)
+	if reach > 0.01:
+		ra = lerpf(ra, 2.0, reach)
 	if _throw_t < 1.0:
 		_throw_t += delta / 0.3
 		var k := clampf(_throw_t, 0.0, 1.0)
