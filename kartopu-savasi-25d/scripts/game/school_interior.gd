@@ -834,7 +834,7 @@ func _build_gym(r: Dictionary) -> void:
 	for p in [Vector3(-14.2, 0, -6.0), Vector3(-14.2, 0, 6.5)]:
 		SchoolProps.snow_tub(static_root, p)
 		snow_piles.append(p)
-	r.spawns = [Vector3(-20.5, 0, -7.0), Vector3(-23.0, 0, -12.0), Vector3(-17.5, 0, -12.0), Vector3(-23.0, 0, 6.0), Vector3(-17.5, 0, 6.0)]
+	r.spawns = [Vector3(-21.0, 0, -3.2), Vector3(-23.0, 0, -12.0), Vector3(-17.5, 0, -12.0), Vector3(-23.0, 0, 6.0), Vector3(-17.5, 0, 6.0)]
 
 # ================================================================== giriş holü
 

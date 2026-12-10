@@ -47,6 +47,9 @@ var _near_pile := false
 var _bot_t := 0.0
 var _bot_throw_t := 0.0
 var _bot_charge := false
+var _bot_stuck := 0.0
+var _bot_side_t := 0.0
+var _bot_side := 1.0
 
 
 func _ready() -> void:
@@ -373,7 +376,7 @@ func _bot_input(delta: float) -> Vector2:
 		var dg: Variant = game.map.goal_point()
 		if dg != null:
 			var tg2: Vector3 = (dg as Vector3) + Vector3(0, 0, -1.5) - global_position
-			return Vector2(tg2.x, tg2.z).normalized()
+			return _bot_unstick(delta, Vector2(tg2.x, tg2.z).normalized())
 	if t != null:
 		var to: Vector3 = t.global_position - global_position
 		var d := to.length()
@@ -404,4 +407,20 @@ func _bot_input(delta: float) -> Vector2:
 	if not inside and not r.has_point(Vector2(p.x, p.z)):
 		var c := r.get_center()
 		mv = (mv + Vector2(c.x - p.x, c.y - p.z).normalized() * 1.5).normalized()
-	return mv.limit_length(1.0)
+	return _bot_unstick(delta, mv.limit_length(1.0))
+
+
+## Bot bir engele (ağaç, sıra, duvar) takılırsa bir süre yana kayarak dolaşır
+func _bot_unstick(delta: float, mv: Vector2) -> Vector2:
+	if mv.length() > 0.5 and _hvel.length() < 0.8 and dash_t <= 0.0:
+		_bot_stuck += delta
+	else:
+		_bot_stuck = maxf(_bot_stuck - delta, 0.0)
+	if _bot_stuck > 0.5:
+		_bot_stuck = 0.0
+		_bot_side_t = randf_range(0.6, 1.2)
+		_bot_side = 1.0 if randf() < 0.5 else -1.0
+	if _bot_side_t > 0.0:
+		_bot_side_t -= delta
+		return (Vector2(-mv.y, mv.x) * _bot_side + mv * 0.2).normalized()
+	return mv

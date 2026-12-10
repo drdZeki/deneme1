@@ -4,7 +4,8 @@
 
 **Kardelen İlkokulu'nun karla kaplı bahçesinde kartopu savaşı!** Bahçede özgürce dolaş,
 kızgın kardan adamlara, yaramaz çocuklara ve kayan penguenlere kartopu at, her 5. teneffüste
-gelen **Kar Kralı**'nı yen. Topladığın yıldızlarla gardıroptan yeni şapkalar al.
+gelen **Kar Kralı**'nı yen. Zil çalınca **okulun içine gir**: Buz Profesörü'nün dondurduğu
+sınıfları tek tek kurtar! Topladığın yıldızlarla gardıroptan yeni şapkalar al.
 
 Çocuklar için tasarlanmış, Godot 4.7 ile yapılmış 2.5D (yukarıdan, eğik kameralı 3D) bir mobil oyun.
 
@@ -12,6 +13,7 @@ gelen **Kar Kralı**'nı yen. Topladığın yıldızlarla gardıroptan yeni şap
 |---|---|
 | ![Ana menü](docs/kartopu-25d/menu.jpg) | ![Oyun](docs/kartopu-25d/oyun.jpg) |
 | ![Kar Kralı](docs/kartopu-25d/kar-krali.jpg) | ![Gardırop](docs/kartopu-25d/gardirop.jpg) |
+| ![Okulun içi: giriş holü](docs/kartopu-25d/okul-hol.jpg) | ![Donmuş kütüphanede savaş](docs/kartopu-25d/okul-kutuphane.jpg) |
 
 ## 📲 Telefona kurmak
 
@@ -64,6 +66,44 @@ Klavyeyle de oynanır: **WASD/oklar** yürü, **Boşluk/J** at (basılı tut: de
 **SICAK KAKAO** (+1 can) · **ÜÇLÜ ATIŞ** · **DEV KARTOPU** · **BUZ TOPU** (dondurur) ·
 **HIZLI BOT** · **KALKAN** · **KARDAN DOST** (senin için savaşan yardımcı kardan adam)
 
+### 🏫 Okul Macerası
+**3. teneffüsten sonra** (ve sonra her 4 teneffüste bir) **zil çalar, okulun kapısı açılır.**
+Sarı oku izleyip kapıya yürüyünce okulun içi yüklenir. Kötü **Buz Profesörü** bütün sınıfları
+dondurmuş: yerler buz, pencereler kırağı, ışıklar sönük, tavanda buz sarkıtları…
+
+| | |
+|---|---|
+| ![Okulun kapısı açıldı](docs/kartopu-25d/okul-kapisi.jpg) | ![Kurtarılmış müzik sınıfı](docs/kartopu-25d/okul-muzik.jpg) |
+| ![Kantin](docs/kartopu-25d/okul-kantin.jpg) | ![Buz Profesörü ve Kar Kralı](docs/kartopu-25d/buz-profesoru.jpg) |
+
+- **Koridor ve sınıflar:** renkli dolaplı koridor, giriş holü, **1-A sınıfı**, **müzik sınıfı**,
+  **kütüphane**, **resim atölyesi**, **kantin** ve en sonda **spor salonu**. Kamera her yeri
+  görebilsin diye okul "bebek evi" gibi kesitli çizilir: kameraya bakan duvarlar alçak ve camlıdır.
+- **Her sınıf bir arena:** içeri girince kapı buzla kapanır, düşmanlar gruplar halinde gelir
+  ("Saklananlar çıktı!"). Hepsini yenince buz kapı kırılır, **sınıfın buzları erir**, ışıklar
+  yanar, kapı tabelasına **altın yıldız** takılır; yıldız yağmuru, güçlendirme ve kakao gelir.
+- **5 sınıf kurtarılınca** spor salonunun buz kilidi kırılır: **BUZ PROFESÖRÜ** (kepli, gözlüklü,
+  bıyıklı, papyonlu, cetvelli dev kardan adam) "SINAV ZAMANI!" der. Onu yenince bütün okul erir,
+  büyük ödül alırsın; çıkış kapısından bahçeye dönersin.
+- Koridorda arada bir **sınıftan kaçan** kardan adamlar dolaşır; **ıslak zemin** levhalı
+  yerlerde kayarsın. Ekranın sol üstünde **mini harita**, üstte kurtarılan sınıf yıldızları,
+  kenarda gidilecek yeri gösteren **altın ok** vardır.
+- Okulun içine girince **okul bahçesi silinmez, hafızada bekletilir** (ağaçtan çıkarılır, çizilmez);
+  çıkınca hiç yeniden kurulmadan aynen geri gelir. Yarım bıraktığın sınıflar da hatırlanır:
+  bir sonraki zilde kaldığın yerden devam edersin. Okulu her kurtarışta bir sonraki macera zorlaşır.
+
+**Kartopuyla vurulabilen eşyalar** (yakında düşman yoksa nişan kendiliğinden bunlara kayar):
+
+| Eşya | Ne olur? |
+|---|---|
+| 🚪 Dolaplar | Açılır: yıldız, güçlendirme, kakao… ya da **sürpriz** minik kardan adam! |
+| 🎹 Piyano · Ksilofon | Nota çalar (Do Re Mi…); ksilofonda gamı tamamla: **MÜZİK USTASI!** |
+| 🥁 Davul | **BUM!** Çevredeki düşmanlar sersemler ve geri savrulur |
+| 🎨 Boya kovaları | **RENK PATLAMASI!** Yakındakiler boyanır, yerde renkli boya gölleri kalır |
+| 📚 Kitaplıklar | Kitap yağmuru ve yıldızlar |
+| 🌍 Dünya küresi · 🔔 Zil · 🏀 Pota | Döner / çalar / "SAYI! +2" |
+| ☕ Kakao makinesi | Sıcak kakao verir (yeşil ışık yanınca yine kullanılabilir) |
+
 ### Bahçe
 Okul binası ve Türk bayrağı, seksek çizgili yol, salıncak–kaydırak–tahterevalli, basketbol sahası,
 **kaygan donmuş gölet** (üstünde kayarsın!), kar kaleleri, kürekli kar yığınları, kızaklar,
@@ -102,19 +142,26 @@ kartopu-savasi-25d/
   scripts/autoload/         GameState (kayıt), Inp (girdi), Sfx (ses/müzik)
   scripts/game/             oyun dünyası, okul bahçesi, oyuncu, düşmanlar, kartopu, efektler
   scripts/ui/               ana menü, gardırop, arayüz, dokunmatik kontroller, mola/oyun sonu
-  shaders/                  parıldayan kar zemini, buz, dalgalanan bayrak, yumuşak gölge
+  scripts/game/game_map.gd  haritaların ortak temeli (bahçe ve okulun içi), bölge/kapı yol bulma
+  scripts/game/school_*.gd  okulun içi, sınıf eşyaları, vurulabilir eşyalar
+  shaders/                  parıldayan kar zemini, buz, dalgalanan bayrak, yumuşak gölge,
+                            okul zeminleri (parke/halı/karo + eriyen buz)
   assets/                   Baloo 2 yazı tipi (OFL), kodla üretilen sesler ve müzikler
   tools/                    gen_audio.py (ses/müzik sentezi), make_icon.py (ikon)
 ```
 
 ### Teknik notlar
 - **Tüm modeller kodla oluşturulur** (hazır 3D model yok): karakterler, okul, ağaçlar, oyun parkı…
-  Statik bahçe malzemeye göre birleştirilerek (mesh batching) telefonda az çizim çağrısıyla çizilir.
-- **Tüm sesler ve iki müzik parçası** `tools/gen_audio.py` ile numpy kullanılarak sentezlendi.
+  Statik bahçe ve okul malzemeye göre birleştirilerek (mesh batching) telefonda az çizim çağrısıyla
+  çizilir; yalnız rengi farklı malzemeler köşe rengine (vertex color) yazılıp tek malzemede toplanır
+  (okulun içinde ~650 → ~75 statik çizim).
+- **Tüm sesler ve üç müzik parçası** (menü, bahçe, okulun içi) `tools/gen_audio.py` ile numpy
+  kullanılarak sentezlendi.
 - Mobil için GL Compatibility oluşturucu, yatay ekran, çoklu dokunma, telefon titreşimi,
   geri tuşu desteği, uygulama arka plana geçince otomatik mola.
 - Test kolaylığı için komut satırı seçenekleri: `--scene=game`, `--bot` (kendi kendine oynar),
-  `--wave=5`, `--nosave`, `--shots=2:/yol/a.png`.
+  `--wave=5`, `--nosave`, `--shots=2:/yol/a.png`, `--inside` (okulun içinden başla),
+  `--rooms=1a,muzik` (kurtarılmış sınıflar), `--dooropen`, `--census` (çizim analizi).
 
 ---
 

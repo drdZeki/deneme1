@@ -92,6 +92,8 @@ func _ready() -> void:
 	ui.add_child(hud)
 	hud.bind(self)
 	_build_fade()
+	if GameState.args.has("nohud"):
+		ui.visible = false # test: temiz ekran görüntüsü
 	if GameState.args.has("showcase"):
 		_showcase()
 	if GameState.args.has("wave"):
@@ -519,8 +521,8 @@ func _open_school_door() -> void:
 	# Kamera biraz daha yukarı bakabilsin: kapı görünsün
 	cam_rig.bounds = yard.camera_bounds.grow_side(SIDE_TOP, 3.5)
 	Sfx.play("door")
-	get_tree().create_timer(2.0, false).timeout.connect(func():
-		if is_instance_valid(hud) and state == "school_open":
+	_later(2.0, func():
+		if state == "school_open":
 			var sub := "Okulun kapısı açıldı: içeri gir!" if school_cleared.is_empty() else "Okula dön: %d / %d sınıf kurtarıldı" % [school_cleared.size(), SchoolInterior.FIGHT_ROOMS.size()]
 			hud.banner("ZİL ÇALDI!", sub, Color("9fe8ff"), 2.2)
 			Sfx.play("bell")
@@ -557,8 +559,11 @@ func enter_school(instant := false) -> void:
 	remove_child(yard)
 	if _snowfall.get_parent():
 		_snowfall.get_parent().remove_child(_snowfall)
+	var t0 := Time.get_ticks_msec()
 	school = SchoolInterior.new().setup(self, school_cleared, school_level)
 	add_child(school)
+	if GameState.args.has("census"):
+		print("  okul kurulumu: %d ms" % (Time.get_ticks_msec() - t0))
 	move_child(school, 0)
 	map = school
 	sun = school.sun
@@ -620,7 +625,7 @@ func exit_school() -> void:
 	bank_progress()
 	await _fade_to(0.0, "")
 	yard.set_door_open(false)
-	get_tree().create_timer(1.6, false).timeout.connect(func():
+	_later(1.6, func():
 		if mode == "yard" and state != "school_open":
 			cam_rig.bounds = yard.camera_bounds)
 	if saved:
@@ -639,11 +644,15 @@ func on_school_saved(_center: Vector3) -> void:
 	player.heal(player.max_hp)
 	player.refill_ammo()
 	bank_progress()
-	get_tree().create_timer(2.6, false).timeout.connect(func():
-		if is_instance_valid(hud):
-			hud.banner("OKUL KURTARILDI!", "+%d yıldız • Çıkış kapısından bahçeye dön" % bonus, Color("ffe27a"), 3.0)
-			Sfx.play("win")
-			fx.confetti(player.global_position + Vector3(0, 1.0, 0), 120))
+	_later(2.6, func():
+		hud.banner("OKUL KURTARILDI!", "+%d yıldız • Çıkış kapısından bahçeye dön" % bonus, Color("ffe27a"), 3.0)
+		Sfx.play("win")
+		fx.confetti(player.global_position + Vector3(0, 1.0, 0), 120))
+
+
+## Gecikmeli iş: oyuna bağlı tween kullanılır (mola ile durur, oyun silinince iptal olur)
+func _later(t: float, cb: Callable) -> void:
+	create_tween().tween_callback(cb).set_delay(t)
 
 
 func _place_player(pos: Vector3, facing: Vector3) -> void:

@@ -128,8 +128,9 @@ func _process(delta: float) -> void:
 ## Harita değişince eski haritanın efektlerini sil (ayak izi havuzu kalır)
 func clear() -> void:
 	for c in get_children():
-		if not (c in _prints):
-			c.queue_free()
+		if c is MeshInstance3D and _prints.has(c as MeshInstance3D):
+			continue
+		c.queue_free()
 	for mi in _prints:
 		mi.visible = false
 	_debris.clear()
