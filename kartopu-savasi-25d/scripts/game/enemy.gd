@@ -113,7 +113,7 @@ func _physics_process(delta: float) -> void:
 				_stars.queue_free()
 				_stars = null
 	elif game.player.alive:
-		desire = _think(delta)
+		desire = _apply_nav(_think(delta))
 	else:
 		desire = _wander()
 	# Diğer düşmanlardan ayrış
@@ -127,7 +127,7 @@ func _physics_process(delta: float) -> void:
 		var min_d: float = radius + e.radius + 0.2
 		if l < min_d and l > 0.001:
 			sep += d / l * (min_d - l) * 6.0
-	var on_ice := game.yard.is_on_ice(global_position)
+	var on_ice := game.map.is_on_ice(global_position)
 	var a := accel * (0.25 if on_ice else 1.0)
 	_hvel = _hvel.move_toward(desire, a * delta)
 	velocity = _hvel + _knock + sep
@@ -148,6 +148,30 @@ func _physics_process(delta: float) -> void:
 func _wander() -> Vector3:
 	# Oyuncu yenildiyse etrafta sevinçle dolanırlar
 	return Vector3(sin(_anim_t * 0.7 + position.x), 0, cos(_anim_t * 0.5 + position.z)) * speed * 0.3
+
+
+## Duvarlı haritalarda (okulun içi) oyuncu başka bir odadaysa kapılardan dolaşarak yürür.
+func _apply_nav(desire: Vector3) -> Vector3:
+	if not _can_nav():
+		return desire
+	var pp := game.player.global_position
+	if game.map.same_zone(global_position, pp):
+		return desire
+	var to := game.map.nav_target(global_position, pp) - global_position
+	to.y = 0
+	if to.length() < 0.05:
+		return desire
+	return to.normalized() * speed
+
+
+## Alt sınıflar: bu an yol bulma ile yönlendirilebilir mi (ör. kayarken değil)
+func _can_nav() -> bool:
+	return true
+
+
+## Aynı oda/bölgede mi? (duvarın arkasındaki oyuncuya kartopu atılmaz)
+func can_see_player() -> bool:
+	return game.map.can_see(global_position, game.player.global_position)
 
 
 func face_player() -> void:

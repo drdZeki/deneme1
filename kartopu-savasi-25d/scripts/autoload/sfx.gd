@@ -50,6 +50,14 @@ func play(sound_name: String, pitch_var := 0.08, volume_db := 0.0) -> void:
 	p.play()
 
 
+## Belirli bir perdede çal (piyano/ksilofon notaları için)
+func play_pitch(sound_name: String, pitch: float, volume_db := 0.0) -> void:
+	play(sound_name, 0.0, volume_db)
+	var p := _players[(_next - 1 + POOL) % POOL]
+	if p.stream == _stream(sound_name):
+		p.pitch_scale = pitch
+
+
 func play_music(track: String) -> void:
 	var s := _stream(track)
 	if s == null:

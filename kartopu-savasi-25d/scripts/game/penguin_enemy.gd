@@ -83,6 +83,10 @@ func _set_flash(on: bool) -> void:
 	set_flash(on)
 
 
+func _can_nav() -> bool:
+	return state == "yuru"
+
+
 func _think(delta: float) -> Vector3:
 	var tp := to_player()
 	var d := tp.length()
@@ -91,7 +95,7 @@ func _think(delta: float) -> Vector3:
 	match state:
 		"yuru":
 			accel = 18.0
-			if d < 9.0 and _cool <= 0.0:
+			if d < 9.0 and _cool <= 0.0 and can_see_player():
 				state = "uyari"
 				_st = 0.6
 				_alert.visible = true
@@ -106,7 +110,7 @@ func _think(delta: float) -> Vector3:
 				_alert.visible = false
 				_slide_dir = tp / maxf(d, 0.01)
 				_hit_done = false
-				var sp := 13.0 if game.yard.is_on_ice(global_position) else 10.0
+				var sp := 13.0 if game.map.is_on_ice(global_position) else 10.0
 				_hvel = _slide_dir * sp
 				Sfx.play("slide", 0.1)
 			return Vector3.ZERO

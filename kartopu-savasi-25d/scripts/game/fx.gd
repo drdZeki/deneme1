@@ -125,6 +125,16 @@ func _process(delta: float) -> void:
 			n2.queue_free()
 			_splats.remove_at(i)
 
+## Harita değişince eski haritanın efektlerini sil (ayak izi havuzu kalır)
+func clear() -> void:
+	for c in get_children():
+		if not (c in _prints):
+			c.queue_free()
+	for mi in _prints:
+		mi.visible = false
+	_debris.clear()
+	_splats.clear()
+
 # ------------------------------------------------------------------ temel
 
 func _burst(pos: Vector3, amount: int, mesh: Mesh, life: float, vmin: float, vmax: float,

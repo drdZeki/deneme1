@@ -43,11 +43,11 @@ func _think(delta: float) -> Vector3:
 		if _windup <= 0.0:
 			_fire()
 		return Vector3.ZERO
-	if _cd <= 0.0 and d < 17.0:
+	if _cd <= 0.0 and d < 17.0 and can_see_player():
 		_windup = 0.9
 		var pl := game.player
 		_target = pl.global_position + pl.get_velocity_h() * 0.9
-		_target = game.yard.clamp_to_yard(_target, 1.5)
+		_target = game.map.clamp_to_yard(_target, 1.5)
 		_target.y = 0
 		game.fx.target_ring(_target, 0.9 + 1.25, 1.8)
 		return Vector3.ZERO

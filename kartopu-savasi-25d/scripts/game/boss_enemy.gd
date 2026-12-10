@@ -1,6 +1,7 @@
 class_name BossEnemy
 extends Enemy
 ## KAR KRALI: taçlı, pelerinli dev kardan adam. Her 5. teneffüste gelir.
+## BUZ PROFESÖRÜ: okulu donduran gözlüklü, kepli, bıyıklı dev kardan adam (spor salonunda).
 ## Saldırıları: yelpaze atış, zıplayıp yere çakılma (hedef halkalı), minik kardan adam çağırma.
 
 var sm: SnowmanModel
@@ -12,6 +13,17 @@ var _jump_to := Vector3.ZERO
 var _fired := false
 var _next := 0
 var _enraged := false
+var variant := "kral"
+var title := "KAR KRALI"
+
+
+func set_variant(v: String) -> BossEnemy:
+	variant = v
+	if v == "profesor":
+		title = "BUZ PROFESÖRÜ"
+		score_value = 400
+		star_drop = 24
+	return self
 
 
 func _init() -> void:
@@ -26,13 +38,22 @@ func _init() -> void:
 
 func _ready() -> void:
 	max_hp = 25 + game.wave * 3
+	if variant == "profesor":
+		max_hp = 30 + game.school_level * 8 + game.wave * 2
+		if GameState.easy:
+			max_hp = int(max_hp * 0.75)
 	hp = max_hp
 	super._ready()
 	game.shake(0.6)
 
 
 func _build_model() -> void:
-	sm = SnowmanModel.new().configure({"hat": "tac", "cape": true, "scarf_color": Color("8e2de2"), "body_color": Color("f2f6ff")})
+	if variant == "profesor":
+		sm = SnowmanModel.new().configure({"hat": "kep", "cape": true, "cape_color": Color("1d2f55"),
+			"scarf_color": Color("e84a4a"), "body_color": Color("eaf6ff"), "glasses": true,
+			"mustache": true, "bowtie": true, "ruler": true})
+	else:
+		sm = SnowmanModel.new().configure({"hat": "tac", "cape": true, "scarf_color": Color("8e2de2"), "body_color": Color("f2f6ff")})
 	sm.scale = Vector3.ONE * 2.3
 	model = sm
 	add_child(sm)
@@ -47,7 +68,7 @@ func take_hit(dmg: int, dir: Vector3, opts := {}) -> void:
 	super.take_hit(dmg, dir * 0.15, o)
 	if not _enraged and hp < max_hp * 0.5 and alive:
 		_enraged = true
-		game.fx.float_text(global_position + Vector3(0, height + 1.0, 0), "KIZDIM!", Color("ff7b7b"), 70)
+		game.fx.float_text(global_position + Vector3(0, height + 1.0, 0), "SINAV ZAMANI!" if variant == "profesor" else "KIZDIM!", Color("ff7b7b"), 70)
 		game.shake(0.5)
 		Sfx.play("boss_horn")
 		# Adil olsun: öfkelenince oyuncuya bir sıcak kakao ve bir güçlendirme fırlat
@@ -55,8 +76,8 @@ func take_hit(dmg: int, dir: Vector3, opts := {}) -> void:
 		var away := (pp - global_position)
 		away.y = 0
 		away = away.normalized() if away.length() > 0.1 else Vector3.BACK
-		game.spawn_pickup("cocoa", game.yard.clamp_to_yard(pp + away * 2.5, 2.0), Vector3(0, 6, 0))
-		game.spawn_pickup(Pickup.POWERUPS.pick_random(), game.yard.clamp_to_yard(pp + away.rotated(Vector3.UP, 1.2) * 3.0, 2.0), Vector3(0, 6, 0))
+		game.spawn_pickup("cocoa", game.map.clamp_to_yard(pp + away * 2.5, 2.0), Vector3(0, 6, 0))
+		game.spawn_pickup(Pickup.POWERUPS.pick_random(), game.map.clamp_to_yard(pp + away.rotated(Vector3.UP, 1.2) * 3.0, 2.0), Vector3(0, 6, 0))
 
 
 func _think(delta: float) -> Vector3:
@@ -117,12 +138,12 @@ func _begin_attack(d: float) -> void:
 		"zipla":
 			_at = 1.0 + 1.0
 			_jump_from = global_position
-			_jump_to = game.yard.clamp_to_yard(game.player.global_position, 2.0)
+			_jump_to = game.map.clamp_to_yard(game.player.global_position, 2.0)
 			game.fx.target_ring(_jump_to, 2.0, 3.2)
 			Sfx.play("boss_jump")
 		"cagir":
 			_at = 0.9
-			game.fx.float_text(global_position + Vector3(0, height + 0.8, 0), "Askerlerim, gelin!", Color("e7c6ff"), 50)
+			game.fx.float_text(global_position + Vector3(0, height + 0.8, 0), "Öğrencilerim, sınıfa!" if variant == "profesor" else "Askerlerim, gelin!", Color("e7c6ff"), 50)
 
 
 func _end_attack() -> void:
@@ -144,6 +165,12 @@ func _fan() -> void:
 		var target := global_position + dir * dist + Vector3(0, 0.6, 0)
 		game.throw_ball(origin, target, 9.5 if not _enraged else 10.5, false, {"damage": 1, "size": 1.5})
 	Sfx.play("throw_big", 0.05)
+	if variant == "profesor" and randf() < 0.35:
+		game.fx.float_text(global_position + Vector3(0, height + 0.8, 0), ["Ödev yağmuru!", "Sözlü sınav!", "Tahtaya kalk!"].pick_random(), Color("cfeeff"), 46)
+
+
+func _can_nav() -> bool:
+	return false
 
 
 func _slam() -> void:
@@ -189,6 +216,9 @@ func _death_fx(dir: Vector3) -> void:
 	fx.poof(global_position + Vector3(0, 1.5, 0), Color.WHITE, 3.5)
 	fx.confetti(global_position + Vector3(0, 2.0, 0), 120)
 	game.shake(1.0)
-	game.hud.banner("KAR KRALI YENİLDİ!", "Bahçe yine senin!", Color("ffe27a"), 2.0)
+	if variant == "profesor":
+		game.hud.banner("PROFESÖR YENİLDİ!", "Buzlar eriyor!", Color("ffe27a"), 2.0)
+	else:
+		game.hud.banner("KAR KRALI YENİLDİ!", "Bahçe yine senin!", Color("ffe27a"), 2.0)
 	Sfx.play("boss_down")
 	queue_free()

@@ -2,6 +2,7 @@ class_name Hud
 extends Control
 ## Oyun içi göstergeler: kalpler, skor, yıldızlar, teneffüs (dalga) ilerlemesi,
 ## kombo sayacı, güçlendirme süreleri, boss can barı, büyük duyuru yazıları, ipuçları.
+## Okulun içinde: kurtarılan sınıf yıldızları, mini harita ve hedefi gösteren altın ok.
 
 var game: Game
 
@@ -118,6 +119,10 @@ func set_wave(n: int) -> void:
 	_wave_label.text = "%d. TENEFFÜS" % n
 
 
+func set_title(text: String) -> void:
+	_wave_label.text = text
+
+
 func stars_changed() -> void:
 	_star_pop = 1.0
 
@@ -182,7 +187,7 @@ func _process(delta: float) -> void:
 		if _combo_t <= 0.6:
 			_combo_label.modulate.a = maxf(_combo_t / 0.6, 0.0)
 	var boss := game.boss
-	_boss_label.text = "KAR KRALI" if boss != null and is_instance_valid(boss) and boss.alive else ""
+	_boss_label.text = (boss as BossEnemy).title if boss != null and is_instance_valid(boss) and boss.alive and boss is BossEnemy else ""
 	queue_redraw()
 
 
@@ -219,13 +224,19 @@ func _draw() -> void:
 	# Yıldız ikonu (skorun yanında)
 	var sp := Vector2(size.x - 148, 86)
 	UiKit.draw_star(self, sp, 18.0 * (1.0 + _star_pop * 0.3), Color("ffcf3f"), Color("8a5a00"))
-	# Teneffüs ilerleme çubuğu
-	var total := maxi(game.wave_total, 1)
-	var done := clampf(float(game.wave_killed) / total, 0.0, 1.0)
-	var bar := Rect2(size.x * 0.5 - 150, 58, 300, 18)
-	draw_rect(bar.grow(3), Color("1d2f55"), true)
-	draw_rect(bar, Color(1, 1, 1, 0.35), true)
-	draw_rect(Rect2(bar.position, Vector2(bar.size.x * done, bar.size.y)), Color("7fd6ff"), true)
+	var school: SchoolInterior = game.school if game.mode == "school" and is_instance_valid(game.school) else null
+	if school != null and school.active_room.is_empty():
+		_draw_school_progress(school)
+	else:
+		# Teneffüs (ya da sınıf savaşı) ilerleme çubuğu
+		var total := maxi(game.wave_total, 1)
+		var done := clampf(float(game.wave_killed) / total, 0.0, 1.0)
+		var bar := Rect2(size.x * 0.5 - 150, 58, 300, 18)
+		draw_rect(bar.grow(3), Color("1d2f55"), true)
+		draw_rect(bar, Color(1, 1, 1, 0.35), true)
+		draw_rect(Rect2(bar.position, Vector2(bar.size.x * done, bar.size.y)), Color("7fd6ff"), true)
+	if school != null and game.state != "over":
+		_draw_minimap(school)
 	# Boss can barı
 	var boss := game.boss
 	if boss != null and is_instance_valid(boss) and boss.alive:
@@ -234,6 +245,131 @@ func _draw() -> void:
 		draw_rect(bb, Color(0.3, 0.1, 0.4, 0.8), true)
 		draw_rect(Rect2(bb.position, Vector2(bb.size.x * clampf(float(boss.hp) / boss.max_hp, 0, 1), bb.size.y)), Color("c86bff"), true)
 	_draw_offscreen_arrows()
+	_draw_goal_arrow()
+
+
+## Okulda: 5 sınıf yıldızı + profesör tacı (kurtarılanlar altın renginde)
+func _draw_school_progress(school: SchoolInterior) -> void:
+	var n := SchoolInterior.FIGHT_ROOMS.size()
+	var gap := 46.0
+	var x0 := size.x * 0.5 - gap * n * 0.5
+	for i in n:
+		var r := school.room_by_id(SchoolInterior.FIGHT_ROOMS[i])
+		var done: bool = r.get("cleared", false)
+		var c := Vector2(x0 + gap * i + gap * 0.5 - 18, 72)
+		UiKit.draw_star(self, c, 17.0, Color("ffcf3f") if done else Color(0.62, 0.72, 0.88, 0.85), Color("8a5a00") if done else Color("1d2f55"))
+	# Profesör: taç
+	var cc := Vector2(x0 + gap * n + 8, 72)
+	var won := school.boss_beaten
+	var col := Color("ffcf3f") if won else (Color("c86bff") if school.cleared_count() >= n else Color(0.62, 0.72, 0.88, 0.85))
+	var crown := PackedVector2Array([cc + Vector2(-17, 12), cc + Vector2(-17, -8), cc + Vector2(-8, 2), cc + Vector2(0, -14), cc + Vector2(8, 2), cc + Vector2(17, -8), cc + Vector2(17, 12)])
+	draw_colored_polygon(crown, col)
+	crown.append(crown[0])
+	draw_polyline(crown, Color("1d2f55"), 3.0, true)
+
+
+## Okulun mini haritası (sol üstte): sınıflar, koridor, oyuncu, düşmanlar ve hedef
+func _draw_minimap(school: SchoolInterior) -> void:
+	var world := school.play_rect
+	var k := 4.0
+	var origin := Vector2(20, 144)
+	var frame := Rect2(origin, world.size * k)
+	draw_rect(frame.grow(7), Color(0.06, 0.1, 0.22, 0.62), true)
+	draw_rect(frame.grow(7), Color(1, 1, 1, 0.5), false, 2.0)
+	var to_map := func(p: Vector3) -> Vector2:
+		return origin + (Vector2(p.x, p.z) - world.position) * k
+	var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.008)
+	# Koridor
+	var cr := school.corridor_rect
+	draw_rect(Rect2(origin + (cr.position - world.position) * k, cr.size * k), Color(0.97, 0.93, 0.84, 0.75), true)
+	for r in school.rooms:
+		var rr: Rect2 = r.rect
+		var box := Rect2(origin + (rr.position - world.position) * k, rr.size * k).grow(-1.5)
+		var cols: Array = r.cols
+		var c: Color
+		if not r.fight or r.cleared:
+			c = (cols[1] as Color).lerp(Color.WHITE, 0.35)
+		else:
+			c = Color("9fd8ff") # donmuş
+		if r.id == "spor" and not r.cleared and school.cleared_count() < SchoolInterior.FIGHT_ROOMS.size():
+			c = Color("7fa9d6")
+		draw_rect(box, Color(c, 0.85), true)
+		if school.active_room.get("id", "") == r.id:
+			draw_rect(box, Color(1.0, 0.3, 0.3, 0.5 + 0.5 * pulse), false, 3.0)
+		if r.fight:
+			var cen := box.get_center()
+			if r.id == "spor":
+				if r.cleared:
+					UiKit.draw_star(self, cen, 9.0, Color("ffcf3f"), Color("8a5a00"))
+				else:
+					draw_circle(cen, 6.0, Color("c86bff"))
+			else:
+				UiKit.draw_star(self, cen, 8.0, Color("ffcf3f") if r.cleared else Color(1, 1, 1, 0.55), Color("8a5a00") if r.cleared else Color("1d2f55"))
+	# Çıkış
+	var ex: Vector2 = to_map.call(school.exit_point)
+	draw_rect(Rect2(ex + Vector2(-7, -3), Vector2(14, 6)), Color("4cc37a"), true)
+	# Düşmanlar
+	for n in game.enemies:
+		if is_instance_valid(n) and (n as Enemy).alive:
+			draw_circle(to_map.call(n.global_position), 3.2 if n != game.boss else 5.5, Color("ff4d5e") if n != game.boss else Color("c86bff"))
+	# Hedef
+	var goal: Variant = school.goal_point()
+	if goal != null:
+		var gp: Vector2 = to_map.call(goal)
+		draw_arc(gp, 6.0 + pulse * 3.0, 0, TAU, 20, Color("ffcf3f"), 3.0, true)
+	# Oyuncu (bakış yönüyle)
+	var pp: Vector2 = to_map.call(game.player.global_position)
+	var f := Vector2(game.player.facing.x, game.player.facing.z)
+	if f.length() < 0.1:
+		f = Vector2(0, -1)
+	f = f.normalized()
+	var side := Vector2(-f.y, f.x)
+	draw_colored_polygon(PackedVector2Array([pp + f * 9.0, pp - f * 4.0 + side * 5.5, pp - f * 4.0 - side * 5.5]), Color.WHITE)
+	draw_circle(pp, 4.0, Color("3a8dde"))
+
+
+## Ekranın kenarında altın ok: gidilecek yer (sınıf kapısı, spor salonu, okulun kapısı)
+func _draw_goal_arrow() -> void:
+	if game.state in ["over", "transition"] or game.map == null:
+		return
+	var goal: Variant = game.map.goal_point()
+	if goal == null:
+		return
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	var wp: Vector3 = goal + Vector3(0, 1.0, 0)
+	var sp := cam.unproject_position(wp)
+	var behind := cam.is_position_behind(wp)
+	if not behind and Rect2(Vector2(60, 140), size - Vector2(120, 200)).has_point(sp):
+		return
+	var center := Vector2(size.x * 0.5, size.y * 0.55)
+	var inset := Rect2(Vector2(70, 150), Vector2(size.x - 140, size.y - 210))
+	var dir := sp - center
+	if behind:
+		dir = -dir
+	if dir.length() < 1.0:
+		return
+	dir = dir.normalized()
+	var tx := INF
+	var ty := INF
+	if absf(dir.x) > 0.001:
+		tx = ((inset.end.x if dir.x > 0 else inset.position.x) - center.x) / dir.x
+	if absf(dir.y) > 0.001:
+		ty = ((inset.end.y if dir.y > 0 else inset.position.y) - center.y) / dir.y
+	var bob := sin(Time.get_ticks_msec() * 0.009) * 6.0
+	var p := center + dir * (minf(tx, ty) + bob)
+	# Mini haritanın üstüne binmesin
+	if game.mode == "school" and Rect2(0, 110, 290, 200).has_point(p):
+		p = Vector2(maxf(p.x, 300.0), p.y) if absf(dir.x) > absf(dir.y) else Vector2(p.x, 320.0)
+	var s := 34.0
+	var perp := Vector2(-dir.y, dir.x)
+	var tip := p + dir * s
+	var pts := PackedVector2Array([tip, p - dir * s * 0.3 + perp * s * 0.8, p - dir * s * 0.3 - perp * s * 0.8])
+	draw_colored_polygon(pts, Color("ffcf3f"))
+	pts.append(tip)
+	draw_polyline(pts, Color("8a5a00"), 4.0, true)
+	UiKit.draw_star(self, p - dir * s * 0.75, 15.0, Color.WHITE, Color("8a5a00"))
 
 
 ## Ekran dışındaki düşmanları kenarda küçük oklarla gösterir (nereden geleceğini bil diye).

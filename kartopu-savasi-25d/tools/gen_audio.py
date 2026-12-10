@@ -2,7 +2,8 @@
 """Kartopu Savaşı 2.5D - tüm ses efektlerini ve müzikleri sentezler.
 
 Hazır ses dosyası kullanılmaz; her şey bu betikle üretilir.
-Kullanım:  python3 tools/gen_audio.py   (çıktı: assets/audio/*.wav)
+Kullanım:  python3 tools/gen_audio.py          (hepsi; çıktı: assets/audio/*.wav)
+           python3 tools/gen_audio.py school   (yalnız okul içi sesleri ve müziği)
 """
 import os
 import wave
@@ -290,9 +291,68 @@ def sfx():
     save("click", w, 0.4)
 
 
+# ---------------------------------------------------------------- okul içi efektleri
+
+def marimba(freq, dur, k=9.0):
+    x = tone(freq, dur) + 0.35 * tone(freq * 4.0, dur) * env_exp(int(SR * dur), 25) + 0.12 * tone(freq * 9.9, dur) * env_exp(int(SR * dur), 45)
+    return x * env_exp(int(SR * dur), k) * env_adsr(int(SR * dur), 0.002, 0.0, 1.0, 0.02)
+
+
+def school_sfx():
+    # Kapı: gıcırtı + tok kapanma
+    dur = 0.55
+    t = t_axis(dur)
+    f = 95 + 45 * np.sin(2 * np.pi * 1.7 * t) + 18 * np.sin(2 * np.pi * 13 * t)
+    cr = osc_from_phase(np.cumsum(2 * np.pi * f / SR), "saw")
+    cr = lowpass(cr, 1400) * env_adsr(len(t), 0.05, 0.1, 0.7, 0.15) * (0.6 + 0.4 * np.abs(np.sin(2 * np.pi * 9 * t)))
+    thud = mix(sweep(110, 50, 0.25) * env_exp(int(SR * 0.25), 14), lowpass(noise(0.12), 900) * env_exp(int(SR * 0.12), 30) * 0.6)
+    save("door", mix(cr * 0.5, at(thud, 0.48)), 0.7)
+
+    # Nota (marimba Do5): piyano/ksilofon için perdesi kodda değişir
+    save("note", marimba(midi(72), 0.7), 0.6)
+
+    # Büyük davul: güm!
+    boom = sweep(120, 42, 0.7) * env_exp(int(SR * 0.7), 6)
+    click = lowpass(noise(0.03), 4000) * env_exp(int(SR * 0.03), 90)
+    save("drum", mix(boom, click * 0.5, lowpass(noise(0.5), 300) * env_exp(int(SR * 0.5), 9) * 0.4), 0.9)
+
+    # Dolap: metal tıngırtı
+    dur = 0.45
+    parts = [tone(fq, dur) * env_exp(int(SR * dur), k) * a for fq, k, a in ((523, 9, 1.0), (1231, 14, 0.6), (1873, 18, 0.45), (2563, 24, 0.3), (3410, 30, 0.2))]
+    clank = lowpass(noise(0.05), 3500) * env_exp(int(SR * 0.05), 70)
+    save("locker", mix(*parts, clank), 0.55)
+
+    # Boya: şlap! (ıslak sıçrama)
+    n = noise(0.38)
+    w = lowpass(n, 1100) * env_exp(len(n), 10)
+    blub = sweep(420, 140, 0.25, "sine") * env_exp(int(SR * 0.25), 14) * (0.6 + 0.4 * np.sin(2 * np.pi * 30 * t_axis(0.25)))
+    save("paint", mix(w, blub * 0.7, at(sweep(300, 600, 0.1) * env_exp(int(SR * 0.1), 30) * 0.3, 0.18)), 0.75)
+
+    # Kitaplar: pıt pıt düşen kitaplar
+    parts = []
+    for i, (off, g) in enumerate([(0.0, 1.0), (0.08, 0.7), (0.15, 0.9), (0.24, 0.6), (0.33, 0.8), (0.45, 0.5)]):
+        th = lowpass(noise(0.1), 700 + i * 90) * env_exp(int(SR * 0.1), 35) + sweep(180 - i * 8, 90, 0.1) * env_exp(int(SR * 0.1), 30) * 0.6
+        parts.append(at(th * g, off))
+    save("books", mix(*parts), 0.75)
+
+    # Buz kırılması: çatırtı + cam şıngırtısı
+    shards = [at(tone(rng.uniform(2200, 6200), 0.3) * env_exp(int(SR * 0.3), rng.uniform(12, 25)) * rng.uniform(0.2, 0.5), rng.uniform(0.0, 0.25)) for _ in range(14)]
+    crack = highpass(noise(0.18), 1500) * env_exp(int(SR * 0.18), 18)
+    boom = sweep(140, 55, 0.4) * env_exp(int(SR * 0.4), 8)
+    save("ice_break", mix(crack, boom * 0.8, *shards), 0.8)
+
+    # Sihir: sınıf eridi, ışıklar yandı (yükselen pırıltı)
+    seq = [72, 76, 79, 84, 88, 91, 96]
+    parts = [at(marimba(midi(n), 0.6, 6.0) * 0.6, i * 0.07) for i, n in enumerate(seq)]
+    shimmer = highpass(noise(1.2), 5000) * env_adsr(int(SR * 1.2), 0.3, 0.2, 0.6, 0.6) * 0.15
+    pad = sum(tone(midi(n), 1.3, "tri", 0.004) for n in (60, 64, 67, 72)) * env_adsr(int(SR * 1.3), 0.25, 0.2, 0.7, 0.6) * 0.18
+    save("magic", mix(pad, shimmer, *parts), 0.6)
+
+
 # ---------------------------------------------------------------- müzik
 
 CHORDS = {
+    "E": [40, 47, 52, 56, 59],
     "C": [48, 55, 60, 64, 67], "Am": [45, 52, 57, 60, 64], "F": [41, 48, 53, 57, 60],
     "G": [43, 50, 55, 59, 62], "Em": [40, 47, 52, 55, 59], "Dm": [38, 45, 50, 53, 57],
 }
@@ -322,11 +382,14 @@ PROG_A = ["C", "Am", "F", "G", "C", "Am", "F", "C"]
 PROG_B = ["F", "G", "Em", "Am", "F", "G", "C", "C"]
 
 
-def render_song(bpm, melody_kind, lead_gain, plucks=True, drums=True, bells=True, pad=False, glock=False):
+def render_song(bpm, melody_kind, lead_gain, plucks=True, drums=True, bells=True, pad=False, glock=False,
+                mel_a=None, mel_b=None, prog_a=None, prog_b=None, marimba_lead=False, light_drums=False):
     beat = 60.0 / bpm
     eighth = beat / 2
-    bars = PROG_A + PROG_B + PROG_A + PROG_B
-    mel = MELODY_A + MELODY_B + MELODY_A + MELODY_B
+    mel_a, mel_b = mel_a or MELODY_A, mel_b or MELODY_B
+    prog_a, prog_b = prog_a or PROG_A, prog_b or PROG_B
+    bars = prog_a + prog_b + prog_a + prog_b
+    mel = mel_a + mel_b + mel_a + mel_b
     total = len(bars) * 4 * beat
     n_total = int(total * SR) + SR
     out = np.zeros(n_total)
@@ -346,7 +409,9 @@ def render_song(bpm, melody_kind, lead_gain, plucks=True, drums=True, bells=True
                 length += 1
             d = length * eighth
             st = (b * 8 + k) * eighth
-            if glock:
+            if marimba_lead:
+                x = mix(marimba(midi(note), d + 0.3, 7.0), 0.25 * tone(midi(note), d * 0.9, "pulse0.25") * env_exp(int(SR * d * 0.9), 10))
+            elif glock:
                 x = tone(midi(note), d + 0.5, "sine") + 0.3 * tone(midi(note) * 2.76, d + 0.5, "sine")
                 x *= env_exp(len(x), 5.5)
             else:
@@ -378,11 +443,14 @@ def render_song(bpm, melody_kind, lead_gain, plucks=True, drums=True, bells=True
         kick = sweep(150, 45, 0.18) * env_exp(int(SR * 0.18), 18)
         snare = mix(lowpass(noise(0.16), 5000) * env_exp(int(SR * 0.16), 22) * 0.6, tone(190, 0.1) * env_exp(int(SR * 0.1), 30) * 0.3)
         hat = highpass(noise(0.04), 6000) * env_exp(int(SR * 0.04), 90) * 0.35
+        rim = highpass(noise(0.03), 2500) * env_exp(int(SR * 0.03), 80) + tone(1700, 0.03) * env_exp(int(SR * 0.03), 90) * 0.5
         for b in range(len(bars)):
             for q in range(4):
                 st = (b * 4 + q) * beat
                 if q in (0, 2):
-                    add(kick * 0.9, st)
+                    add(kick * (0.7 if light_drums else 0.9), st)
+                elif light_drums:
+                    add(rim * 0.4, st)
                 else:
                     add(snare * 0.55, st)
                 add(hat, st + eighth)
@@ -402,6 +470,31 @@ def render_song(bpm, melody_kind, lead_gain, plucks=True, drums=True, bells=True
     return out
 
 
+# Okulun içi: sinsi ama neşeli bir macera ezgisi (marimba)
+MELODY_S_A = [
+    [69, 72, 76, 72, 74, 72, 69, "."],
+    [65, 69, 72, 69, 71, 72, 74, "-"],
+    [76, ".", 76, 79, 77, 76, 74, 72],
+    [74, "-", 71, 67, 71, 74, 79, "."],
+    [81, 79, 76, 72, 76, 79, 81, 84],
+    [84, "-", 81, 77, 81, 84, 81, 77],
+    [77, 76, 74, 72, 74, 76, 77, 79],
+    [80, "-", 76, 71, 76, "-", ".", "."],
+]
+MELODY_S_B = [
+    [72, 76, 79, 84, 83, 79, 76, 79],
+    [74, 79, 83, 86, 84, 83, 79, 74],
+    [76, 81, 84, 81, 76, 72, 76, 81],
+    [79, "-", 76, 71, 76, 79, 83, "."],
+    [77, 81, 84, 89, 88, 84, 81, 77],
+    [79, 83, 86, 91, 89, 86, 83, 79],
+    [84, 79, 76, 72, 76, 79, 84, 88],
+    [84, "-", "-", ".", 72, ".", ".", "."],
+]
+PROG_S_A = ["Am", "F", "C", "G", "Am", "F", "Dm", "E"]
+PROG_S_B = ["C", "G", "Am", "Em", "F", "G", "C", "C"]
+
+
 def to_ogg(name):
     # Müzikleri küçük tutmak için OGG Vorbis'e çevir (ffmpeg gerekir)
     src = os.path.join(OUT, name + ".wav")
@@ -419,6 +512,21 @@ def music():
     to_ogg("music_menu")
 
 
+def school_music():
+    school = render_song(126, "pulse0.25", 0.36, plucks=True, drums=True, bells=False, pad=True,
+                         mel_a=MELODY_S_A, mel_b=MELODY_S_B, prog_a=PROG_S_A, prog_b=PROG_S_B,
+                         marimba_lead=True, light_drums=True)
+    save("music_school", lowpass_fast(school, 7000), 0.8)
+    to_ogg("music_school")
+
+
 if __name__ == "__main__":
-    sfx()
-    music()
+    import sys
+    if "school" in sys.argv[1:]:
+        school_sfx()
+        school_music()
+    else:
+        sfx()
+        school_sfx()
+        music()
+        school_music()

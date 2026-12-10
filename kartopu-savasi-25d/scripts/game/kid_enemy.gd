@@ -55,7 +55,7 @@ func _think(delta: float) -> Vector3:
 			km.charge = 0.0
 			_throw()
 		return Vector3.ZERO
-	if _throw_cd <= 0.0 and d < 14.0:
+	if _throw_cd <= 0.0 and d < 14.0 and can_see_player():
 		_aim_t = 0.55
 		return Vector3.ZERO
 	var want := Vector3.ZERO

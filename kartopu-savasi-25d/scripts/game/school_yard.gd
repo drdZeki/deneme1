@@ -1,5 +1,5 @@
 class_name SchoolYard
-extends Node3D
+extends GameMap
 ## Okul bahçesi haritası. Her şey kodla kurulur: okul binası, oyun parkı,
 ## basketbol sahası, donmuş gölet, kar siperleri, ağaçlar, çit, fenerler...
 
@@ -28,23 +28,23 @@ const C_ORANGE := Color("ff8a3d")
 const C_PAVE := Color("a8a29b")
 const C_ASPHALT := Color("5d6475")
 
-## Buz alanları: {center: Vector2, radii: Vector2}
-var ice_zones: Array[Dictionary] = []
-## Kar yığınları (cephane dolum noktaları)
-var snow_piles: Array[Vector3] = []
-## Düşman doğma noktaları
-var spawn_points: Array[Vector3] = []
-
 var static_root: Node3D
 var dynamic_root: Node3D
 var collider_root: Node3D
 var _rng := RandomNumberGenerator.new()
 var _swings: Array[Node3D] = []
 var _time := 0.0
+var _doors: Array[Node3D] = []
+var _door_guide: Node3D
+var _door_open := false
 
 
 func _ready() -> void:
 	_rng.seed = 2026
+	play_rect = Rect2(-HALF_W, -HALF_D + 4.0, HALF_W * 2.0, HALF_D * 2.0 - 4.0)
+	camera_bounds = Rect2(-23, -16, 46, 33)
+	# Işık ve gökyüzü bahçeye aittir: bahçe ağaçtan çıkınca onlar da çıkar
+	sun = World.build_environment(self)
 	static_root = Node3D.new()
 	static_root.name = "Static"
 	add_child(static_root)
@@ -77,35 +77,42 @@ func _process(delta: float) -> void:
 	_time += delta
 	for i in _swings.size():
 		_swings[i].rotation.x = sin(_time * 1.6 + i * 1.7) * 0.35
+	if _door_guide.visible:
+		var arrow: Node3D = _door_guide.get_child(0)
+		arrow.position.y = 5.0 + sin(_time * 5.0) * 0.35
+		var ring: Node3D = _door_guide.get_child(1)
+		var k := fmod(_time * 0.8, 1.0)
+		ring.scale = Vector3(1.0 + k * 0.6, 1.0, 1.0 + k * 0.6)
 
 # ================================================================== yardımcı
 
-func is_on_ice(p: Vector3) -> bool:
-	for z in ice_zones:
-		var c: Vector2 = z.center
-		var r: Vector2 = z.radii
-		var dx := (p.x - c.x) / r.x
-		var dz := (p.z - c.y) / r.y
-		if dx * dx + dz * dz < 1.0:
-			return true
-	return false
+## Okulun kapısını açar/kapatır (zil çalınca çocuklar içeri girebilir).
+func set_door_open(open: bool) -> void:
+	if open == _door_open:
+		return
+	_door_open = open
+	for i in _doors.size():
+		var d := _doors[i]
+		var ang := deg_to_rad(-100.0 if i == 0 else 100.0) if open else 0.0
+		var tw := d.create_tween()
+		tw.tween_property(d, "rotation:y", ang, 0.7 if open else 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_door_guide.visible = open
+	if open:
+		_door_guide.scale = Vector3.ONE * 0.2
+		_door_guide.create_tween().tween_property(_door_guide, "scale", Vector3.ONE, 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
-func clamp_to_yard(p: Vector3, margin := 1.0) -> Vector3:
-	p.x = clampf(p.x, -HALF_W + margin, HALF_W - margin)
-	p.z = clampf(p.z, -HALF_D + margin + 4.0, HALF_D - margin)
-	return p
+func is_door_open() -> bool:
+	return _door_open
 
 
-func nearest_snow_pile(p: Vector3) -> Vector3:
-	var best := Vector3.INF
-	var bd := INF
-	for s in snow_piles:
-		var d := s.distance_squared_to(p)
-		if d < bd:
-			bd = d
-			best = s
-	return best
+func door_point() -> Vector3:
+	return Vector3(0, 0, -21.6)
+
+
+func goal_point() -> Variant:
+	return door_point() if _door_open else null
+
 
 # ================================================================== zemin
 
@@ -218,11 +225,19 @@ func _build_school() -> void:
 	# Giriş kapısı
 	var dz := front_z + 0.05
 	B.box(root, Vector3(4.6, 4.0, 0.3), Vector3(0, 2.0, dz), C_TRIM)
-	B.box(root, Vector3(1.8, 3.4, 0.2), Vector3(-0.95, 1.7 + 0.1, dz + 0.12), Color("2e6fbf"))
-	B.box(root, Vector3(1.8, 3.4, 0.2), Vector3(0.95, 1.7 + 0.1, dz + 0.12), Color("2e6fbf"))
-	for sx in [-0.95, 0.95]:
-		B.add(root, B.box_mesh(Vector3(1.1, 1.3, 0.05)), B.mat(C_GLASS, 0.15), Vector3(sx, 2.6, dz + 0.24))
-		B.add(root, B.sphere_mesh(0.08, 8), B.mat(C_YELLOW, 0.3, {"metal": 0.6}), Vector3(sx * 0.15, 1.6, dz + 0.26))
+	# İçerinin sıcak ışığı (kapı açılınca görünür)
+	B.add(root, B.box_mesh(Vector3(3.6, 3.4, 0.02)), B.mat(Color("ffd27a"), 0.5, {"emit": 1.4}), Vector3(0, 1.8, dz + 0.17), Vector3.ZERO, Vector3.ONE, false)
+	# Menteşeli iki kanat (açılıp kapanır; birleştirilmez)
+	for i in 2:
+		var side := -1.0 if i == 0 else 1.0
+		var hinge := Node3D.new()
+		hinge.position = Vector3(side * 1.85, 0, dz + 0.12)
+		dynamic_root.add_child(hinge)
+		B.box(hinge, Vector3(1.8, 3.4, 0.2), Vector3(-side * 0.9, 1.8, 0), Color("2e6fbf"))
+		B.add(hinge, B.box_mesh(Vector3(1.1, 1.3, 0.05)), B.mat(C_GLASS, 0.15), Vector3(-side * 0.9, 2.6, 0.12))
+		B.add(hinge, B.sphere_mesh(0.08, 8), B.mat(C_YELLOW, 0.3, {"metal": 0.6}), Vector3(-side * 1.7, 1.6, 0.14))
+		_doors.append(hinge)
+	_build_door_guide(front_z)
 	# Basamaklar
 	B.box(root, Vector3(6.0, 0.25, 1.6), Vector3(0, 0.12, front_z + 0.8), Color("a9a6ad"))
 	B.box(root, Vector3(5.2, 0.25, 0.9), Vector3(0, 0.37, front_z + 0.45), Color("b7b4bb"))
@@ -258,6 +273,24 @@ func _build_school() -> void:
 	# Çarpışma
 	B.solid_box(collider_root, Vector3(width + 1, 12, depth), Vector3(0, 6, cz))
 	B.solid_box(collider_root, Vector3(6.0, 1.0, 1.6), Vector3(0, 0.3, front_z + 0.8))
+
+
+## Kapı açıkken üstünde zıplayan ok, yerde parlayan halka ve "OKULA GİR!" yazısı
+func _build_door_guide(front_z: float) -> void:
+	_door_guide = Node3D.new()
+	_door_guide.position = Vector3(0, 0, front_z + 2.4)
+	dynamic_root.add_child(_door_guide)
+	var arrow := Node3D.new()
+	_door_guide.add_child(arrow)
+	var gold := B.mat(Color("ffd84d"), 0.4, {"emit": 0.9})
+	B.add(arrow, B.cyl_mesh(0.0, 0.6, 0.9, 4), gold, Vector3(0, -0.2, 0), Vector3(180, 45, 0))
+	B.add(arrow, B.box_mesh(Vector3(0.4, 0.9, 0.4)), gold, Vector3(0, 0.6, 0), Vector3(0, 45, 0))
+	var l := B.label3d(arrow, "OKULA GİR!", Vector3(0, 1.6, 0), 96, Color("fff6c9"), Color("1d4f9a"), true)
+	l.no_depth_test = true
+	l.render_priority = 5
+	var ring := B.add(_door_guide, B.torus_mesh(1.25, 1.45, 32, 4), B.mat(Color("ffd84d"), 0.5, {"unshaded": true, "alpha": 0.75}), Vector3(0, 0.06, 0), Vector3.ZERO, Vector3(1, 0.05, 1), false)
+	ring.set_meta("nobatch", true)
+	_door_guide.visible = false
 
 
 func _window(root: Node3D, center: Vector3, lit: bool) -> void:

@@ -8,6 +8,8 @@ const LAYER_WORLD := 1
 static var _mesh_cache: Dictionary = {}
 static var _mat_cache: Dictionary = {}
 static var _shader_cache: Dictionary = {}
+static var _vc_mats: Dictionary = {}
+static var _vc_meshes: Dictionary = {}
 
 # ------------------------------------------------------------------ malzemeler
 
@@ -281,12 +283,19 @@ static func blob_shadow(parent: Node, size: float, strength := 0.45) -> MeshInst
 ## Statik meshleri malzemeye ve 22 m'lik bölgelere göre birleştirir: az çizim çağrısı,
 ## ama kameranın görmediği bölgeler yine de kırpılabilir (telefonda üçgen sayısı düşer).
 static func batch(root: Node3D, cell := 22.0) -> void:
+	# Sadece rengi farklı olan opak düz malzemeler tek malzemede birleşir: renk köşe
+	# rengine (vertex color) yazılır. Böylece yüzlerce renkli eşya birkaç çizim çağrısına iner.
 	var groups: Dictionary = {}
 	var inv := root.global_transform.affine_inverse()
 	var list: Array[MeshInstance3D] = []
 	_collect(root, list)
 	for mi in list:
 		var m: Material = mi.material_override
+		var mesh: Mesh = mi.mesh
+		var vc := _vc_base(m)
+		if vc != null:
+			mesh = _vc_mesh(mi.mesh, (m as StandardMaterial3D).albedo_color)
+			m = vc
 		var gp := mi.global_position
 		var key := [m, mi.cast_shadow, floori(gp.x / cell), floori(gp.z / cell)]
 		if not groups.has(key):
@@ -294,7 +303,7 @@ static func batch(root: Node3D, cell := 22.0) -> void:
 			st.begin(Mesh.PRIMITIVE_TRIANGLES)
 			groups[key] = st
 		var xf := inv * mi.global_transform
-		(groups[key] as SurfaceTool).append_from(mi.mesh, 0, xf)
+		(groups[key] as SurfaceTool).append_from(mesh, 0, xf)
 		mi.get_parent().remove_child(mi)
 		mi.queue_free()
 	for key in groups:
@@ -304,6 +313,43 @@ static func batch(root: Node3D, cell := 22.0) -> void:
 		out.material_override = key[0]
 		out.cast_shadow = key[1]
 		root.add_child(out)
+
+
+## Renk dışında aynı olan malzemeler için ortak "köşe rengi" malzemesi (uygun değilse null)
+static func _vc_base(m: Material) -> StandardMaterial3D:
+	var sm := m as StandardMaterial3D
+	if sm == null or sm.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED or sm.emission_enabled \
+			or sm.albedo_texture != null or sm.vertex_color_use_as_albedo or sm.albedo_color.a < 1.0:
+		return null
+	# Pürüzlülük ve metaliklik kabaca gruplanır: gözle fark edilmez, çizim çağrısı azalır
+	var rough := snappedf(sm.roughness, 0.3)
+	var metal := snappedf(sm.metallic, 0.5)
+	var key := "%.2f|%.2f|%d|%s|%.2f|%d" % [rough, metal, sm.shading_mode, sm.rim_enabled, sm.rim, sm.cull_mode]
+	if not _vc_mats.has(key):
+		var v := sm.duplicate() as StandardMaterial3D
+		v.roughness = clampf(rough, 0.05, 1.0)
+		v.metallic = metal
+		v.albedo_color = Color.WHITE
+		v.vertex_color_use_as_albedo = true
+		v.vertex_color_is_srgb = true
+		_vc_mats[key] = v
+	return _vc_mats[key]
+
+
+static func _vc_mesh(mesh: Mesh, col: Color) -> Mesh:
+	var key := "%d|%s" % [mesh.get_instance_id(), col.to_html()]
+	if _vc_meshes.has(key):
+		return _vc_meshes[key]
+	var arr := mesh.surface_get_arrays(0)
+	var n := (arr[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+	var cols := PackedColorArray()
+	cols.resize(n)
+	cols.fill(col)
+	arr[Mesh.ARRAY_COLOR] = cols
+	var am := ArrayMesh.new()
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	_vc_meshes[key] = am
+	return am
 
 
 static func _collect(n: Node, list: Array[MeshInstance3D]) -> void:

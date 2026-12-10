@@ -66,6 +66,10 @@ func _physics_process(delta: float) -> void:
 	_ray.to = to
 	var hit := get_world_3d().direct_space_state.intersect_ray(_ray)
 	if not hit.is_empty():
+		var col: Object = hit.collider
+		if col is SchoolProp:
+			# Okul eşyaları: dolap açılır, piyano çalar, davul gümler...
+			game.map.on_prop_hit(col, hit.position, from_player)
 		_impact(hit.position, hit.position.y < 0.05)
 		return
 	global_position = to
@@ -112,7 +116,7 @@ func _impact(p: Vector3, ground: bool) -> void:
 		for e in game.enemies:
 			if is_instance_valid(e) and e.is_targetable():
 				var d: float = Vector2(e.global_position.x - p.x, e.global_position.z - p.z).length()
-				if d < splash_radius and not e.hit_test(p, radius):
+				if d < splash_radius and not e.hit_test(p, radius) and game.map.can_see(p, e.global_position):
 					var dir: Vector3 = e.global_position - p
 					dir.y = 0
 					e.take_hit(maxi(damage - 1, 1), dir.normalized(), {"freeze": freeze})

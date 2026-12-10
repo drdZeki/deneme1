@@ -86,7 +86,7 @@ func _physics_process(delta: float) -> void:
 	_tick_buffs(delta)
 	var input := _bot_input(delta) if GameState.bot else Inp.move()
 	var dir := Vector3(input.x, 0, input.y)
-	_on_ice = game.yard.is_on_ice(global_position)
+	_on_ice = game.map.is_on_ice(global_position)
 	var spd := SPEED * (1.4 if buffs.has("speed") else 1.0)
 	if _charging:
 		spd *= 0.75
@@ -243,11 +243,17 @@ func find_target(max_d: float) -> Node3D:
 		var d := to.length()
 		if d > max_d or d < 0.01:
 			continue
+		# Duvarın arkasındaki düşmana nişan alma (okulun içinde)
+		if not game.map.can_see(global_position, e.global_position):
+			continue
 		var ang := pref.angle_to(to / d)
 		var score := d * (1.0 + ang * 0.8)
 		if score < best_score:
 			best_score = score
 			best = e
+	if best == null:
+		# Yakında düşman yoksa etkileşimli eşyalar (dolap, piyano, davul...) hedeflenir
+		best = game.map.find_prop_target(global_position, pref, 9.0)
 	return best
 
 
@@ -257,7 +263,7 @@ func get_velocity_h() -> Vector3:
 # ------------------------------------------------------------------ cephane
 
 func _handle_ammo(delta: float, hs: float) -> void:
-	var pile := game.yard.nearest_snow_pile(global_position)
+	var pile := game.map.nearest_snow_pile(global_position)
 	_near_pile = pile.distance_to(global_position) < 2.8
 	var rate := 0.8
 	var crouching := false
@@ -353,6 +359,21 @@ func _bot_input(delta: float) -> Vector2:
 	_bot_throw_t -= delta
 	var mv := Vector2(sin(_bot_t * 0.5), cos(_bot_t * 0.37)) * 0.7
 	var t := find_target(AIM_RANGE)
+	var inside := game.mode == "school"
+	if inside and (t == null or t is SchoolProp):
+		# Okulun içinde: hedef noktaya (sınıf kapısı, spor salonu, çıkış) kapılardan geçerek yürü
+		var goal: Variant = game.map.goal_point()
+		if goal != null:
+			var nt: Vector3 = game.map.nav_target(global_position, goal)
+			var tg := nt - global_position
+			if tg.length() > 0.5:
+				mv = Vector2(tg.x, tg.z).normalized()
+	elif game.state == "school_open":
+		# Bahçede zil çaldı: okulun kapısına yürü
+		var dg: Variant = game.map.goal_point()
+		if dg != null:
+			var tg2: Vector3 = (dg as Vector3) + Vector3(0, 0, -1.5) - global_position
+			return Vector2(tg2.x, tg2.z).normalized()
 	if t != null:
 		var to: Vector3 = t.global_position - global_position
 		var d := to.length()
@@ -370,14 +391,17 @@ func _bot_input(delta: float) -> Vector2:
 			Inp.release("throw")
 			Inp._released["throw"] = false
 			Inp._held["throw"] = _bot_charge
-	if ammo < 2:
-		var pile := game.yard.nearest_snow_pile(global_position) - global_position
+	if ammo < 2 and not (inside and t != null and not (t is SchoolProp)):
+		var pp := game.map.nearest_snow_pile(global_position)
+		var pile := game.map.nav_target(global_position, pp) - global_position
 		mv = Vector2(pile.x, pile.z).normalized()
-	if randf() < delta * 0.3:
+	if randf() < delta * (0.1 if inside else 0.3):
 		Inp.press("dash")
 		Inp.release("dash")
 	# Sınırdan uzak dur
 	var p := global_position
-	if absf(p.x) > 26.0 or p.z > 19.0 or p.z < -16.0:
-		mv = (mv + Vector2(-p.x, -p.z).normalized() * 1.5).normalized()
+	var r: Rect2 = game.map.play_rect.grow(-3.0)
+	if not inside and not r.has_point(Vector2(p.x, p.z)):
+		var c := r.get_center()
+		mv = (mv + Vector2(c.x - p.x, c.y - p.z).normalized() * 1.5).normalized()
 	return mv.limit_length(1.0)
