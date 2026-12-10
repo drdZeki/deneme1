@@ -19,6 +19,7 @@ config/quit_on_go_back=false
 GameState="*res://scripts/autoload/game_state.gd"
 Inp="*res://scripts/autoload/inp.gd"
 Sfx="*res://scripts/autoload/sfx.gd"
+Gfx="*res://scripts/autoload/gfx.gd"
 
 [display]
 

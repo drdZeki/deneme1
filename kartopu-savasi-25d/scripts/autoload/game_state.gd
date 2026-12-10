@@ -33,6 +33,10 @@ var hat_color_idx := 1
 var music_on := true
 var sfx_on := true
 var vibrate_on := true
+var gfx_preset := "oto"  ## Görüntü kalitesi: oto, dusuk, orta, yuksek, ozel
+var gfx_custom: Dictionary = {}  ## "Özel" seçilince elle ayarlanan değerler
+var gfx_auto_level := -1  ## Otomatik modun bu cihazda bulduğu seviye (-1: henüz yok)
+var perf_overlay := false  ## Performans göstergesi
 var easy := false  ## Kolay mod: daha çok can, daha az düşman (küçük çocuklar için)
 var tutorial_done := false
 
@@ -79,6 +83,10 @@ func save_data() -> void:
 	c.set_value("ayar", "sfx_on", sfx_on)
 	c.set_value("ayar", "vibrate_on", vibrate_on)
 	c.set_value("ayar", "easy", easy)
+	c.set_value("goruntu", "preset", gfx_preset)
+	c.set_value("goruntu", "custom", gfx_custom)
+	c.set_value("goruntu", "auto_level", gfx_auto_level)
+	c.set_value("goruntu", "perf_overlay", perf_overlay)
 	c.save(SAVE_PATH)
 
 
@@ -101,6 +109,10 @@ func load_data() -> void:
 	sfx_on = c.get_value("ayar", "sfx_on", true)
 	vibrate_on = c.get_value("ayar", "vibrate_on", true)
 	easy = c.get_value("ayar", "easy", false)
+	gfx_preset = c.get_value("goruntu", "preset", "oto")
+	gfx_custom = c.get_value("goruntu", "custom", {})
+	gfx_auto_level = c.get_value("goruntu", "auto_level", -1)
+	perf_overlay = c.get_value("goruntu", "perf_overlay", false)
 
 
 ## Telefonu kısaca titretir (ayarlardan kapatılabilir).

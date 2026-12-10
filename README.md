@@ -69,6 +69,19 @@ Okul binası ve Türk bayrağı, seksek çizgili yol, salıncak–kaydırak–ta
 **kaygan donmuş gölet** (üstünde kayarsın!), kar kaleleri, kürekli kar yığınları, kızaklar,
 "KAR ŞENLİĞİ" takı ve rengarenk bayrak süsleri, sürekli yağan kar.
 
+### Görüntü ve performans
+**Ayarlar → GÖRÜNTÜ VE PERFORMANS** (oyunda mola menüsünden de açılır; değişiklikler anında uygulanır):
+- **Kalite:** Otomatik / Düşük / Orta / Yüksek. *Otomatik* oyun hızını ölçer, telefon yetişemezse
+  kaliteyi kendiliğinden bir kademe düşürür ve bunu hatırlar (yeniden ölçmek için Otomatik'e tekrar dokun).
+- **Elle ayarlar** (birini değiştirince kalite "Özel" olur): FPS sınırı (30/45/60/90/120),
+  çözünürlük (%50–%100), gölgeler (kapalı/düşük/yüksek), kenar yumuşatma, parlama, sis,
+  yağan kar (kapalı/az/çok), efekt yoğunluğu, ayak izi ve nefes buharı.
+- **Performans göstergesi:** ekranın alt ortasında küçük, yarı saydam bir kutu (dokunmaları engellemez):
+  FPS ve en düşük FPS, kare süresi, çizim çağrısı, üçgen ve nesne sayısı, bellek, işlem/fizik süresi,
+  kalite seviyesi, ekran kartı adı ve kare süresi grafiği.
+
+Eski telefonlarda takılma olursa **Düşük** seç: üçgen sayısı ~3 kat, çizim çağrısı ~2 kat azalır.
+
 ### Gardırop
 8 şapka (Ponponlu Bere, Kulaklı Şapka, Tavşan Kulak, Geyik Boynuzu, Korsan Şapkası, Silindir Şapka,
 Viking Miğferi, Kar Tacı), 8 mont rengi, 8 atkı rengi, 8 bere rengi. Şapkaları satın almadan önce

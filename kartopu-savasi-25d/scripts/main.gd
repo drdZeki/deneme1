@@ -21,8 +21,13 @@ func _ready() -> void:
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_WM_GO_BACK_REQUEST and current and current.has_method("on_back"):
-		current.on_back()
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		# Önce açık görüntü ayarları penceresini kapat
+		var panels := get_tree().get_nodes_in_group("gfx_panel")
+		if not panels.is_empty():
+			(panels[0] as GfxPanel).close()
+		elif current and current.has_method("on_back"):
+			current.on_back()
 
 
 func _swap(n: Node) -> void:

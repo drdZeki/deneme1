@@ -53,4 +53,7 @@ func _ready() -> void:
 		refresh.call())
 	h.add_child(m)
 	h.add_child(s)
+	var g := UiKit.button("Görüntü ve Performans", Color("2fb6a8"), 26, 360)
+	g.pressed.connect(func(): get_parent().add_child(GfxPanel.new()))
+	v.add_child(g)
 	UiKit.pop(p)

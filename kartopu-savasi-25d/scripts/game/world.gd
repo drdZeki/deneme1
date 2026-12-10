@@ -35,6 +35,7 @@ static func build_environment(parent: Node) -> DirectionalLight3D:
 	env.adjustment_contrast = 1.1
 	var we := WorldEnvironment.new()
 	we.environment = env
+	we.add_to_group("gfx_env")
 	parent.add_child(we)
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-48, -32, 0)
@@ -47,6 +48,7 @@ static func build_environment(parent: Node) -> DirectionalLight3D:
 	# Telefonlar için tek gölge geçişi: kamera ~17 m uzakta, görünen alan ~35 m
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	sun.directional_shadow_max_distance = 42.0
+	sun.add_to_group("gfx_sun")
 	parent.add_child(sun)
 	return sun
 
@@ -87,5 +89,6 @@ static func build_snowfall(parent: Node, amount := 260) -> CPUParticles3D:
 	q.material = m
 	p.mesh = q
 	p.position = Vector3(0, 13, 0)
+	p.add_to_group("gfx_snow")
 	parent.add_child(p)
 	return p

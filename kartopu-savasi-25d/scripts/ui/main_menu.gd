@@ -409,6 +409,12 @@ func _show_help() -> void:
 	UiKit.pop(p)
 
 
+## Test/kısayol: Ayarlar sayfasını ve görüntü penceresini açar (--page=gfx)
+func _show_gfx() -> void:
+	_show_settings()
+	root.add_child(GfxPanel.new())
+
+
 func _show_settings() -> void:
 	_page_name = "settings"
 	_cam_mode = "orbit"
@@ -422,10 +428,10 @@ func _show_settings() -> void:
 	v.add_theme_constant_override("separation", 14)
 	p.add_child(v)
 	v.add_child(UiKit.label("AYARLAR", 56, Color("3a8dde"), Color.WHITE, 0))
-	var m := UiKit.button("", Color("b06ae0"), 32, 400)
-	var s := UiKit.button("", Color("b06ae0"), 32, 400)
-	var vb := UiKit.button("", Color("b06ae0"), 32, 400)
-	var df := UiKit.button("", Color("3a8dde"), 32, 400)
+	var m := UiKit.button("", Color("b06ae0"), 28, 340)
+	var s := UiKit.button("", Color("b06ae0"), 28, 340)
+	var vb := UiKit.button("", Color("b06ae0"), 28, 340)
+	var df := UiKit.button("", Color("3a8dde"), 28, 340)
 	var refresh := func():
 		df.text = "Zorluk: " + ("Kolay" if GameState.easy else "Normal")
 		m.text = "Müzik: " + ("Açık" if GameState.music_on else "Kapalı")
@@ -449,17 +455,46 @@ func _show_settings() -> void:
 		GameState.easy = not GameState.easy
 		GameState.save_data()
 		refresh.call())
-	v.add_child(df)
-	v.add_child(m)
-	v.add_child(s)
-	v.add_child(vb)
-	var tut := UiKit.button("İpuçlarını tekrar göster", Color("ff8a3d"), 28, 400)
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 14)
+	grid.add_theme_constant_override("v_separation", 12)
+	v.add_child(grid)
+	grid.add_child(df)
+	grid.add_child(m)
+	grid.add_child(s)
+	grid.add_child(vb)
+	var tut := UiKit.button("İpuçlarını göster", Color("ff8a3d"), 28, 340)
 	tut.pressed.connect(func():
 		GameState.tutorial_done = false
 		GameState.save_data()
-		tut.text = "Tamam! Oyunda göreceksin")
-	v.add_child(tut)
+		tut.text = "Tamam! Oyunda!")
+	grid.add_child(tut)
+	var perf := UiKit.button("", Color("2fb6a8"), 28, 340)
+	var perf_txt := func():
+		if is_instance_valid(perf):
+			perf.text = "Göstergeler: " + ("Açık" if GameState.perf_overlay else "Kapalı")
+	perf_txt.call()
+	perf.pressed.connect(func():
+		Gfx.set_overlay(not GameState.perf_overlay)
+		perf_txt.call())
+	grid.add_child(perf)
+	var gfx := UiKit.button("GÖRÜNTÜ VE PERFORMANS", Color("2fb6a8"), 30, 694)
+	gfx.pressed.connect(func():
+		var gp := GfxPanel.new()
+		gp.closed.connect(perf_txt)
+		root.add_child(gp))
+	v.add_child(gfx)
+	var info := UiKit.label("", 20, Color("1d2f55"), Color.WHITE, 0)
+	var info_txt := func():
+		if is_instance_valid(info):
+			info.text = "Görüntü kalitesi: " + Gfx.preset_label()
+	info_txt.call()
+	Gfx.changed.connect(info_txt)
+	v.add_child(info)
 	var back := UiKit.button("GERİ", Color("4cc37a"), 32, 400)
 	back.pressed.connect(_show_home)
-	v.add_child(back)
+	var bc := CenterContainer.new()
+	bc.add_child(back)
+	v.add_child(bc)
 	UiKit.pop(p)

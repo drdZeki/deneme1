@@ -133,7 +133,7 @@ func _burst(pos: Vector3, amount: int, mesh: Mesh, life: float, vmin: float, vma
 	var p := CPUParticles3D.new()
 	p.one_shot = true
 	p.explosiveness = 0.95
-	p.amount = maxi(amount, 1)
+	p.amount = maxi(int(amount * Gfx.fx_mult()), 1)
 	p.lifetime = life
 	p.mesh = mesh
 	p.direction = dir
@@ -172,7 +172,7 @@ func splash(pos: Vector3, size := 1.0, on_ground := false) -> void:
 		s.position = Vector3(pos.x, 0.0, pos.z)
 		add_child(s)
 		_splats.append({"node": s, "life": 3.5, "base_scale": bs})
-		if _splats.size() > 40:
+		if _splats.size() > (40 if Gfx.details_on() else 16):
 			var old: Dictionary = _splats.pop_front()
 			old.node.queue_free()
 
@@ -191,6 +191,8 @@ func sparkle(pos: Vector3, color := Color.WHITE, n := 6) -> void:
 
 
 func breath(pos: Vector3, dir: Vector3) -> void:
+	if not Gfx.details_on():
+		return
 	var p := _burst(pos, 3, _soft_mesh, 0.8, 0.5, 0.9, -0.4, 0.2, 0.4, Color(1, 1, 1, 0.3), 20.0, (dir + Vector3.UP * 0.3).normalized(), 0.5, _grow_fade)
 	p.explosiveness = 0.6
 
@@ -210,6 +212,8 @@ func confetti(pos: Vector3, amount := 60) -> void:
 
 
 func footprint(pos: Vector3, facing: Vector3) -> void:
+	if not Gfx.details_on():
+		return
 	var mi := _prints[_print_i]
 	_print_i = (_print_i + 1) % MAX_PRINTS
 	_print_side = -_print_side
