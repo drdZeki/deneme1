@@ -56,6 +56,8 @@ var _fade: ColorRect
 var _fade_label: Label
 ## Oynayan hikâye sahnesi (yoksa null)
 var story: Story = null
+## Hikâye sahnesinin geçtiği yer (Kar Kralı'nın geldiği nokta)
+var story_spot := Vector3.ZERO
 
 
 func _ready() -> void:
@@ -174,7 +176,12 @@ func _update_waves(delta: float) -> void:
 				for i in group:
 					if _to_spawn.is_empty() or enemies.size() >= cap:
 						break
-					spawn_enemy(_to_spawn.pop_back())
+					var kind: String = _to_spawn.pop_back()
+					# Hikâye: Kar Kralı ilk kez gelirken görkemli (ve komik) bir giriş yapar
+					if kind == "boss" and wants_story("kar_krali"):
+						_king_story()
+						break
+					spawn_enemy(kind)
 				_spawn_t = randf_range(1.4, 2.6) * maxf(0.5, 1.0 - wave * 0.04)
 			if _to_spawn.is_empty() and enemies.is_empty():
 				_wave_cleared()
@@ -262,6 +269,10 @@ func _compose_wave(n: int) -> Array[String]:
 	if boss_in:
 		list.push_front("boss")
 		list.insert(0, "snowman")
+		# Test: boss dalganın ilk düşmanı olsun (--bossfirst)
+		if GameState.args.has("bossfirst"):
+			list.erase("boss")
+			list.push_back("boss")
 	return list
 
 
@@ -552,6 +563,7 @@ func clear_fade() -> void:
 
 ## Bir hikâye sahnesini oynatır; bitince (ya da atlanınca) oyun kaldığı yerden sürer.
 func play_story(id: String) -> void:
+	var prev := state if state != "cutscene" else "fight"
 	state = "cutscene"
 	story = Story.new().setup(self)
 	add_child(story)
@@ -571,11 +583,27 @@ func play_story(id: String) -> void:
 	story = null
 	GameState.mark_story_seen(id)
 	match id:
+		"kar_krali":
+			state = prev
 		"acilis":
 			state = "intro"
 			_state_t = 0.5
 		"okul", "spor", "spor_son":
 			state = "school"
+
+## Kar Kralı'nın ilk gelişi: sahne oyuncunun önünde geçer, sonra Kral tam orada savaşa katılır
+func _king_story() -> void:
+	var pp := player.global_position
+	var to_c := -pp
+	to_c.y = 0.0
+	var d := to_c.normalized() if to_c.length() > 3.0 else Vector3(0, 0, -1)
+	var k := map.clamp_to_yard(pp + d * 9.0, 4.0)
+	if k.distance_to(pp) < 6.0:
+		k = map.clamp_to_yard(pp - d * 9.0, 4.0)
+	story_spot = k
+	await play_story("kar_krali")
+	if mode == "yard" and state != "over":
+		spawn_enemy("boss", story_spot)
 
 # ================================================================== okul macerası
 

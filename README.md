@@ -42,6 +42,22 @@ Oyundaki **KARDAN DOST** güçlendirmesi aslında Pamuk'tur.
 | ![Kardan adamımız bitti!](docs/kartopu-25d/hikaye-cocuklar.jpg) | ![Buz Profesörü çatıda](docs/kartopu-25d/hikaye-profesor.jpg) |
 | ![Kapı buzla kilitlendi](docs/kartopu-25d/hikaye-buz-kapi.jpg) | ![Pamuk canlandı](docs/kartopu-25d/hikaye-pamuk.jpg) |
 
+### 👑 Kar Kralı geliyor!
+**5. teneffüste Kar Kralı ilk kez sahaya çıkarken** (oyuncu bahçenin neresindeyse orada) yer
+sallanır, bahçedeki herkes donup bakakalır. Tek gözlüklü iki **kraliyet habercisi** karın içinden
+çıkıp boru çalar, **kırmızı halı** serilir: *"Dikkaaat! Kral Hazretleri geliyor!"* Haberci
+kralın uzuuun unvan listesini okur; kâğıt yuvarlanarak oyuncunun ayaklarının dibine kadar gelir
+(*"Kar Kralı Birinci! Buzların Efendisi! Kartopların Sahibi! Kızakların Hükümdarı! Havuçların..."*).
+Kral bağırır: *"KISA KES!"* Haberci: *"...Kral geldi."* Kar Kralı karın içinden yükselir, Buz
+Profesörü'nün bahçe komutanı olduğunu söyler ve bahçedeki bütün kartoplarını ister. Oyuncu
+vermez: *"İstiyorsan gel de al!"* Kral *"SALDIRIN!"* deyince haberciler kaçar: *"Ben sadece
+haberciyim!"* Kral tam orada kapışmaya başlar.
+
+| | |
+|---|---|
+| ![Kraliyet habercisi](docs/kartopu-25d/kral-haberci.jpg) | ![Uzuuun unvan listesi](docs/kartopu-25d/kral-unvan.jpg) |
+| ![Kar Kralı yükseliyor](docs/kartopu-25d/kral-giris.jpg) | ![Ben KAR KRALI!](docs/kartopu-25d/kral-yakin.jpg) |
+
 ### 🏫 Okula ilk giriş: "Biraz önce..."
 Zil çalıp okula ilk kez girince sepya renkli (eski fotoğraf gibi) bir geri dönüş oynar:
 - **Müdür Bey** holde, çay sehpasının yanında ince belli bardaktan çayını höpürdetir: *"Hüüüp!"*
@@ -84,7 +100,7 @@ RÖVANŞ!"* (Bu yüzden okul her macerada yeniden donar.)
 
 ### Sahneler hakkında
 - Her sahne **bir kez** kendiliğinden oynar. Yeniden izlemek için **Ayarlar → HİKÂYEYİ YENİDEN
-  İZLE**: açılış hemen, okul ve spor salonu sahneleri o yerlere ilk girişte yeniden oynar.
+  İZLE**: açılış hemen; Kar Kralı, okul ve spor salonu sahneleri sıraları gelince yeniden oynar.
 - Sahne oynarken düşmanlar durur, oyuncu vurulmaz.
 - Sahne oyunun kendi 3D dünyasında, oyunun karakterleriyle oynar. Kamera kayar, gökyüzü kararır,
   büyü ışınları ve dalgaları çıkar.
@@ -241,6 +257,7 @@ kartopu-savasi-25d/
   6. saniyede atla), `--tapevery=1.5` (konuşmaları dokunarak hızlandır); okul sahnesini doğrudan
   izlemek için `--inside --intro`; spor salonu sahneleri için
   `--inside --rooms=1a,muzik,kutup,resim,kantin --intro --ppos=-14.5x0 --killboss=3`.
+  Kar Kralı sahnesi için `--wave=5 --bossfirst --intro` (boss dalganın ilk düşmanı olur).
 
 ---
 

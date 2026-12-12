@@ -22,6 +22,8 @@ const SPEAKERS := {
 	"mudur_buz": {"name": "MÜDÜR BEY (buzun içinden)", "color": Color("4fa3d9"), "pitch": 0.5},
 	"ogretmen": {"name": "AYŞE ÖĞRETMEN", "color": Color("2f9a93"), "pitch": 1.15},
 	"ali": {"name": "ALİ", "color": Color("f07a2a"), "pitch": 1.4},
+	"kral": {"name": "KAR KRALI", "color": Color("8e2de2"), "pitch": 0.55},
+	"haberci": {"name": "KRALİYET HABERCİSİ", "color": Color("d4a017"), "pitch": 1.7},
 }
 
 var typing := false

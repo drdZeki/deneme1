@@ -43,6 +43,12 @@ static func draw(ci: CanvasItem, who: String, c: Vector2, r: float, ring: Color,
 			ci.draw_circle(c, r, _c(Color("fff0e0"), a))
 			_kid(ci, c, r, a, {"coat": Color("ff8a3d"), "hat": Color("3a8dde"), "hat_type": "bere",
 				"hair": Color("1d1d26"), "scarf": Color("4cc37a")})
+		"kral":
+			ci.draw_circle(c, r, _c(Color("efe2ff"), a))
+			_kral(ci, c, r, a)
+		"haberci":
+			ci.draw_circle(c, r, _c(Color("fff4d6"), a))
+			_haberci(ci, c, r, a)
 		"sen":
 			ci.draw_circle(c, r, _c(Color("dcecff"), a))
 			var cfg := GameState.player_cfg()
@@ -310,3 +316,63 @@ static func _profesor(ci: CanvasItem, c: Vector2, r: float, a: float) -> void:
 	ci.draw_circle(top + Vector2(0, -r * 0.1), r * 0.04, _c(Color("ffcf3f"), a))
 	ci.draw_line(top + Vector2(0, -r * 0.1), top + Vector2(r * 0.42, r * 0.02), _c(Color("ffcf3f"), a), r * 0.025)
 	ci.draw_line(top + Vector2(r * 0.42, r * 0.02), top + Vector2(r * 0.42, r * 0.26), _c(Color("ffcf3f"), a), r * 0.05)
+
+
+## Kar Kralı: altın taç, mor pelerin ve beyaz kürk yaka, çatık kaşlar
+static func _kral(ci: CanvasItem, c: Vector2, r: float, a: float) -> void:
+	_segment(ci, c, r, c.y + r * 0.56, _c(Color("8e2de2"), a))
+	for i in 7:
+		var x := -0.42 + i * 0.14
+		ci.draw_circle(c + Vector2(r * x, r * 0.62), r * 0.09, _c(Color("fff3c4"), a))
+	for i in 3:
+		ci.draw_circle(c + Vector2(r * (-0.28 + i * 0.28), r * 0.66), r * 0.025, _c(Color("2a2a33"), a))
+	var f := c + Vector2(0, r * 0.06)
+	_snow_face(ci, f, r, a, Color("f2f6ff"))
+	for s in [-1.0, 1.0]:
+		ci.draw_circle(f + Vector2(r * 0.17 * s, -r * 0.02), r * 0.07, _c(COAL, a))
+		ci.draw_circle(f + Vector2(r * 0.17 * s + r * 0.025, -r * 0.05), r * 0.024, _c(Color.WHITE, a))
+		ci.draw_line(f + Vector2(r * 0.07 * s, -r * 0.13), f + Vector2(r * 0.29 * s, -r * 0.19), _c(COAL, a), r * 0.06, true)
+	_carrot(ci, f + Vector2(0, r * 0.1), r, a)
+	for i in 5:
+		var t := (i - 2) / 2.0
+		ci.draw_circle(f + Vector2(t * r * 0.15, r * 0.26 + t * t * r * 0.06), r * 0.03, _c(COAL, a))
+	# Taç
+	var top := f + Vector2(0, -r * 0.36)
+	var gold := Color("ffcf3f")
+	var crown := PackedVector2Array([top + Vector2(-r * 0.36, r * 0.06), top + Vector2(-r * 0.38, -r * 0.24),
+		top + Vector2(-r * 0.2, -r * 0.08), top + Vector2(0, -r * 0.32), top + Vector2(r * 0.2, -r * 0.08),
+		top + Vector2(r * 0.38, -r * 0.24), top + Vector2(r * 0.36, r * 0.06)])
+	ci.draw_colored_polygon(crown, _c(gold, a))
+	crown.append(crown[0])
+	ci.draw_polyline(crown, _c(gold.darkened(0.35), a), 2.0, true)
+	for i in 3:
+		ci.draw_circle(top + Vector2(r * (-0.2 + i * 0.2), -r * 0.01), r * 0.045, _c([Color("ff3d6b"), Color("3dd2ff"), Color("6dff8a")][i], a))
+
+
+## Kraliyet habercisi: tek gözlük, tüylü kırmızı silindir şapka, altın boru
+static func _haberci(ci: CanvasItem, c: Vector2, r: float, a: float) -> void:
+	_segment(ci, c, r, c.y + r * 0.6, _c(Color("c0392b"), a))
+	ci.draw_rect(Rect2(c + Vector2(-r * 0.05, r * 0.6), Vector2(r * 0.1, r * 0.4)), _c(Color("ffcf3f"), a))
+	var f := c + Vector2(0, r * 0.08)
+	_snow_face(ci, f, r * 0.92, a, Color("f7faff"))
+	for s in [-1.0, 1.0]:
+		ci.draw_circle(f + Vector2(r * 0.15 * s, -r * 0.02), r * 0.06, _c(COAL, a))
+	# Tek gözlük ve zinciri
+	ci.draw_arc(f + Vector2(r * 0.15, -r * 0.02), r * 0.12, 0.0, TAU, 24, _c(Color("d4a017"), a), r * 0.035, true)
+	ci.draw_line(f + Vector2(r * 0.25, r * 0.06), f + Vector2(r * 0.36, r * 0.42), _c(Color("d4a017"), a), 2.0, true)
+	_carrot(ci, f + Vector2(0, r * 0.08), r * 0.9, a)
+	# Kibirli "o" ağzı
+	ci.draw_arc(f + Vector2(0, r * 0.26), r * 0.05, 0.0, TAU, 16, _c(COAL, a), r * 0.03, true)
+	# Tüylü silindir şapka
+	var top := f + Vector2(0, -r * 0.3)
+	ci.draw_rect(Rect2(top + Vector2(-r * 0.42, -r * 0.02), Vector2(r * 0.84, r * 0.09)), _c(Color("8f1d1d"), a))
+	ci.draw_rect(Rect2(top + Vector2(-r * 0.27, -r * 0.42), Vector2(r * 0.54, r * 0.42)), _c(Color("c0392b"), a))
+	ci.draw_rect(Rect2(top + Vector2(-r * 0.27, -r * 0.12), Vector2(r * 0.54, r * 0.07)), _c(Color("ffcf3f"), a))
+	var fe := PackedVector2Array()
+	for i in 9:
+		var t := i / 8.0
+		fe.append(top + Vector2(r * (0.2 + 0.25 * t), -r * (0.35 + 0.35 * sin(t * 2.2))))
+	ci.draw_polyline(fe, _c(Color.WHITE, a), r * 0.08, true)
+	# Altın boru
+	ci.draw_colored_polygon(PackedVector2Array([c + Vector2(-r * 0.62, r * 0.5), c + Vector2(-r * 0.3, r * 0.42),
+		c + Vector2(-r * 0.3, r * 0.5), c + Vector2(-r * 0.62, r * 0.62)]), _c(Color("ffcf3f"), a))

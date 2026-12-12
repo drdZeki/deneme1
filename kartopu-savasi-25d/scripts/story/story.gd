@@ -47,6 +47,8 @@ func play(id: String) -> void:
 			await spor()
 		"spor_son":
 			await spor_son()
+		"kar_krali":
+			await kar_krali()
 	await finish()
 
 # ================================================================== AÇILIŞ
@@ -703,4 +705,167 @@ func spor_son() -> void:
 	quiet()
 	pamuk.visible = false
 	poof(pp + Vector3(0, 0.8, 0), Color("bfffe8"), 1.2)
+	await wait(0.3)
+
+# ================================================================== KAR KRALI GELİYOR!
+## 5. teneffüste Kar Kralı ilk kez sahaya çıkarken oynar (oyuncu bahçenin neresindeyse orada).
+## Yer sallanır, iki kraliyet habercisi boru çalar, kırmızı halı serilir. Haberci kralın
+## uzuuun unvan listesini okur (kâğıt oyuncunun ayaklarının dibine kadar yuvarlanır!),
+## Kral "KISA KES!" diye bağırır. Sonra karın içinden yükselir, bahçedeki bütün
+## kartopları ister; oyuncu vermez. "SALDIRIN!" Haberciler korkup kaçar.
+
+const KRAL_CFG := {"hat": "tac", "cape": true, "scarf_color": Color("8e2de2"), "body_color": Color("f2f6ff")}
+const HABERCI_CFG := {"angry": false, "hat": "silindir", "hat_color": Color("c0392b"), "scarf_color": Color("ffcf3f")}
+
+
+## Kraliyet habercisi: tek gözlüklü minik kardan adam, elinde altın boru
+func _herald(pos: Vector3, look: Vector3) -> SnowmanModel:
+	var h := snowman(HABERCI_CFG, pos, yaw_to(pos, look), 0.75)
+	h.held_ball.scale = Vector3.ZERO
+	var gold := B.mat(Color("ffcf3f"), 0.25, {"metal": 0.7, "emit": 0.15})
+	B.add(h.arm_r, B.cyl_mesh(0.15, 0.03, 0.6, 12), gold, Vector3(0.86, 0.25, 0), Vector3(0, 0, -90))
+	B.add(h.head, B.torus_mesh(0.07, 0.09, 16, 4), gold, Vector3(0.11, 0.08, -0.3), Vector3(90, 0, 0))
+	return h
+
+
+## Yerde, a noktasından dir yönünde uzanan şerit (halı, kâğıt); kökü döndürülerek uzatılır
+func _strip(a: Vector3, dir: Vector3, width: float, color: Color, edge := Color(0, 0, 0, 0)) -> Node3D:
+	var n := Node3D.new()
+	game.add_child(n)
+	actors.append(n)
+	n.global_position = a
+	n.basis = Basis.looking_at(-dir, Vector3.UP)
+	B.add(n, B.box_mesh(Vector3(width, 0.03, 1.0)), B.mat(color, 0.9), Vector3(0, 0, 0.5), Vector3.ZERO, Vector3.ONE, false)
+	if edge.a > 0.0:
+		for sx in [-1.0, 1.0]:
+			B.add(n, B.box_mesh(Vector3(0.1, 0.04, 1.0)), B.mat(edge, 0.4, {"metal": 0.5}), Vector3(sx * width * 0.5, 0.005, 0.5), Vector3.ZERO, Vector3.ONE, false)
+	n.scale = Vector3(1, 1, 0.02)
+	return n
+
+
+func kar_krali() -> void:
+	var pl := game.player
+	var me := pl.model
+	var k := game.story_spot
+	var p := pl.global_position
+	p.y = 0.0
+	var u := p - k
+	u.y = 0.0
+	u = u.normalized()
+	var dist := k.distance_to(p)
+	# Kamera bahçenin açık tarafında (güneyde ya da ortaya doğru) dursun
+	var side := Vector3(-u.z, 0, u.x)
+	if absf(side.z) > 0.3:
+		side = side if side.z > 0.0 else -side
+	elif (k + side * 8.0).length() > (k - side * 8.0).length():
+		side = -side
+	var up := Vector3.UP
+	var mid := (k + p) * 0.5
+	me.rotation.y = yaw_to(p, k)
+	# Bahçedeki herkes donup bakakalır
+	for e in game.enemies:
+		if is_instance_valid(e) and (e as Enemy).model != null:
+			(e as Enemy).model.rotation.y = yaw_to(e.global_position, k)
+
+	# --- 1) Yer sallanır, müzik kesilir
+	Sfx.stop_music()
+	cam(mid + side * 8.5 + up * 4.4, mid + up * 1.2, 0.0, 52)
+	cine(true, 0.9)
+	ui.bars(true, 0.6)
+	sfx("boss_slam")
+	shake(0.6)
+	await wait(0.6)
+	float_text(p + up * 2.4, "?!", Color("fff3a0"), 70, 1.0)
+	await wait(0.8)
+
+	# --- 2) Haberciler çıkar, boru çalar, kırmızı halı serilir
+	var h1 := _herald(k + side * 1.7 + u * 1.2, p)
+	var h2 := _herald(k - side * 1.7 + u * 1.2, p)
+	h1.visible = false
+	h2.visible = false
+	rise(h1)
+	rise(h2)
+	await wait(0.7)
+	cam(k + u * 5.6 + side * 2.2 + up * 2.4, k + u * 1.2 + up * 0.9, 0.6, 48)
+	await wait(0.4)
+	h1.arms_up = 1.0
+	h2.arms_up = 1.0
+	sfx("boss_horn")
+	await wait(1.1)
+	h1.arms_up = 0.0
+	h2.arms_up = 0.0
+	var carpet := _strip(k + u * 0.6 + up * 0.075, u, 1.5, Color("c0392b"), Color("ffcf3f"))
+	sfx("whoosh")
+	cam(mid + side * 5.5 + up * 3.0, mid + up * 0.3, 0.5, 54)
+	prop(carpet, "scale:z", maxf(dist - 2.4, 2.0), 1.0, Tween.TRANS_QUAD, Tween.EASE_OUT)
+	await wait(1.2)
+	cam(k + u * 5.6 + side * 2.2 + up * 2.4, k + u * 1.2 + up * 0.9, 0.5, 48)
+	await wait(0.3)
+	await say("haberci", "Dikkaaat! Herkes yerini alsın! Kral Hazretleri geliyor!")
+
+	# --- 3) Uzuuun unvan listesi: kâğıt oyuncunun ayaklarına kadar yuvarlanır
+	var start := h1.global_position + u * 0.5 + up * 0.1
+	var scroll := _strip(start, u, 0.8, Color("efd08c"), Color("9a6a3c"))
+	var roll := B.add(game, B.cyl_mesh(0.13, 0.13, 0.88, 12), B.mat(Color("e8c47a"), 0.8), start + up * 0.13)
+	roll.basis = Basis.looking_at(-u, Vector3.UP) * Basis(Vector3.FORWARD, PI * 0.5)
+	actors.append(roll)
+	var length := dist + 3.5
+	sfx("slide")
+	prop(scroll, "scale:z", length, 2.6, Tween.TRANS_LINEAR)
+	prop(roll, "global_position", start + u * length + up * 0.13, 2.6, Tween.TRANS_LINEAR)
+	cam(mid + side * 5.0 + up * 2.6 - u * 1.5, mid + up * 0.3 - u * 1.0, 0.0, 52)
+	cam(mid + side * 5.0 + up * 2.6 + u * 3.5, p + up * 0.4 + u * 1.5, 2.6, 52)
+	await say("haberci", "Kar Kralı Birinci! Buzların Efendisi! Kartopların Sahibi! Kızakların Hükümdarı! Havuçların...", {"hold": 0.3})
+	# Kral (henüz görünmeden) bağırır
+	shake(0.5)
+	await say("kral", "KISA KES!", {"shake": true, "hold": 0.8})
+	sfx("whoosh")
+	prop(scroll, "scale:z", 0.02, 0.35, Tween.TRANS_QUAD, Tween.EASE_IN)
+	prop(roll, "global_position", start + up * 0.13, 0.35, Tween.TRANS_QUAD, Tween.EASE_IN)
+	cam(k + u * 5.6 + side * 2.2 + up * 2.4, k + u * 1.2 + up * 0.9, 0.3, 48)
+	await wait(0.4)
+	await say("haberci", "...Kral geldi.", {"hold": 1.0})
+	quiet()
+
+	# --- 4) Kar Kralı karın içinden yükselir
+	cam(p + u * 2.4 + side * 1.3 + up * 1.8, k + up * 2.6, 0.6, 52)
+	await wait(0.6)
+	var king := snowman(KRAL_CFG, k, yaw_to(k, p), 2.3)
+	king.visible = false
+	rise(king, 1.1)
+	sfx("boss_slam")
+	sfx("boss_jump")
+	shake(0.8)
+	poof(k + up * 1.0, Color.WHITE, 3.2)
+	sparkle(k + up * 4.5, Color("ffe27a"), 16)
+	await wait(1.2)
+	music("music_villain")
+	cam(k + u * 6.2 + side * 1.4 + up * 3.4, k + up * 3.5, 0.5, 42)
+	await wait(0.4)
+	await say("kral", "Ben KAR KRALI! Buz Profesörü'nün bahçe komutanıyım!")
+	await say("kral", "Bu bahçedeki bütün kartoplar artık benim! Hepsini teslim et!")
+	cam(p - u * 3.0 + side * 1.1 + up * 1.9, p + up * 1.1, 0.4, 44)
+	await wait(0.3)
+	await say("sen", "Kartoplarımı kimseye vermem! İstiyorsan gel de al!")
+	cam(k + u * 6.2 + side * 1.4 + up * 3.4, k + up * 3.5, 0.35, 42)
+	king.arms_up = 1.0
+	await wait(0.3)
+	await say("kral", "Cüretkâr çocuk! Askerlerim... SALDIRIN!", {"shake": true})
+	quiet()
+	sfx("boss_slam")
+	shake(0.9)
+	king.land()
+
+	# --- 5) Haberciler korkup kaçar
+	cam(k + u * 8.0 + side * 5.0 + up * 4.2, k + u * 1.5 + up * 1.8, 0.5, 52)
+	float_text(h1.global_position + up * 1.9, "Ben sadece haberciyim!", Color("fff3d6"), 48, 1.4)
+	float_text(h2.global_position + up * 1.9, "Ben de!", Color("fff3d6"), 48, 1.4)
+	walk(h1, h1, h1.global_position - u * 6.0 + side * 3.0, 6.0, false)
+	walk(h2, h2, h2.global_position - u * 6.0 - side * 3.0, 6.0, false)
+	await wait(1.3)
+	poof(h1.global_position + up * 0.6, Color.WHITE, 1.0)
+	poof(h2.global_position + up * 0.6, Color.WHITE, 1.0)
+	h1.visible = false
+	h2.visible = false
+	music("music_game")
 	await wait(0.3)
