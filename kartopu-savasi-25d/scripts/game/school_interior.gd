@@ -1139,7 +1139,10 @@ func _check_room_enter(pp: Vector3) -> void:
 		if r.id == "spor" and not _gym_open:
 			continue
 		if (r.rect as Rect2).grow(-1.1).has_point(Vector2(pp.x, pp.z)):
-			_start_fight(r)
+			if r.id == "spor" and game.wants_story("spor"):
+				_gym_story(r)
+			else:
+				_start_fight(r)
 			return
 
 
@@ -1239,6 +1242,9 @@ func _clear_room(r: Dictionary) -> void:
 	game.hud.set_title("OKUL MACERASI")
 	_shatter(r.barrier, r.door_w)
 	r.barrier = null
+	if r.id == "spor" and game.wants_story("spor_son"):
+		_gym_end_story(r)
+		return
 	_set_room_thawed(r, false)
 	_update_shared_frost(false)
 	if is_instance_valid(_gym_lock_label):
@@ -1727,3 +1733,38 @@ func _room_look(r: Dictionary, frozen: bool, dur: float) -> void:
 	tw.tween_property(lm, "emission_energy_multiplier", energy, dur * 0.6)
 	tw.tween_property(lm, "albedo_color", albedo, dur * 0.6)
 	tw.chain().tween_callback(func(): fn.visible = frozen)
+
+
+# ================================================================== hikâye: spor salonu
+
+## Spor salonuna ilk girişte: Profesör ısınma hareketleri yapıyor (sahne), sonra kapışma başlar
+func _gym_story(r: Dictionary) -> void:
+	await game.play_story("spor")
+	if is_instance_valid(self) and active_room.is_empty():
+		_start_fight(r)
+
+
+## Profesör yenilince: dondurucu fikri, okulu geri verir (sahne), sonra büyük ödül
+func _gym_end_story(r: Dictionary) -> void:
+	await game.play_story("spor_son")
+	if not is_instance_valid(self):
+		return
+	var c: Rect2 = r.rect
+	story_give_back()
+	_school_saved(Vector3(c.get_center().x, 0, c.get_center().y))
+
+
+## Hikâye: Profesör okulu geri verir; spor salonu, koridor ve hol erir, Müdür Bey çözülür
+func story_give_back() -> void:
+	var g := room_by_id("spor")
+	if not boss_beaten:
+		_set_room_thawed(g, false)
+	boss_beaten = true
+	_update_shared_frost(false)
+	principal.thaw()
+
+
+## Spor salonunun ortası ve Profesör'ün kapışmaya başladığı yer
+func gym_center() -> Vector3:
+	var c: Rect2 = room_by_id("spor").rect
+	return Vector3(c.get_center().x, 0, c.get_center().y)

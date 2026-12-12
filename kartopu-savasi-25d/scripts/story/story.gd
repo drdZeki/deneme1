@@ -43,6 +43,10 @@ func play(id: String) -> void:
 			await acilis()
 		"okul":
 			await okul()
+		"spor":
+			await spor()
+		"spor_son":
+			await spor_son()
 	await finish()
 
 # ================================================================== AÇILIŞ
@@ -471,4 +475,232 @@ func okul() -> void:
 	await say("sen", "Merak etmeyin! Sınıfları kurtarıp Profesör'ü yakalayacağım!")
 	me.cheer = 0.0
 	quiet()
+	await wait(0.3)
+
+# ================================================================== SPOR SALONU: SON DERS
+## Beş sınıf kurtarılınca spor salonu açılır. İçeri girince Profesör'ü ısınma hareketi
+## yaparken buluruz (zıplarken kafası uçar!). Neden okulu dondurduğunu söyler: baharda
+## erimekten korkuyor. Pamuk yardıma gelir, düdük çalar: SINAV ZAMANI!
+
+
+## Profesör'ün oyuncusu (zıplama, kol açma, kafa uçurma bu modelle yapılır)
+func _prof(pos: Vector3, yaw: float, scl := 2.3) -> SnowmanModel:
+	var p := snowman(PROF_CFG, pos, yaw, scl)
+	p.held_ball.material_override = B.mat(Color("8fe8ff"), 0.2, {"emit": 2.2})
+	return p
+
+
+## Sahnede gerçek Pamuk (KARDAN DOST) varsa sessizce gider: hikâyedeki Pamuk onun yerine konuşur
+func _hide_allies() -> void:
+	for a in game.allies.duplicate():
+		if is_instance_valid(a):
+			a.queue_free()
+	game.allies.clear()
+
+
+func spor() -> void:
+	var sc := game.school
+	var pl := game.player
+	var me := pl.model
+	var center := sc.gym_center()
+	_hide_allies()
+	var spot := center + Vector3(0, 0, -1.2)
+	var prof := _prof(spot, PI)
+	var sen_pos := Vector3(-15.0, 0, 0.6)
+	pl.global_position = sen_pos
+	me.rotation.y = yaw_to(sen_pos, spot)
+	# Isınma hareketleri: kollar açılıp kapanır, zıplar (bir-iki, bir-iki!)
+	var exercising := [true]
+	prof.hop = 0.7
+	for i in 24:
+		later(i * 0.42, func():
+			if exercising[0] and is_instance_valid(prof):
+				prof.arms_up = 1.0 if i % 2 == 0 else 0.0)
+	cam(Vector3(-18.6, 3.4, 7.2), spot + Vector3(0, 2.1, 0), 0.0, 48)
+	cine(true, 0.9)
+	ui.bars(true, 0.6)
+	music("music_villain")
+	sfx("whistle")
+	await wait(1.2)
+	await say("profesor", "Bir-iki! Bir-iki! Sınavdan önce ısınma hareketleri! Bir-iki!")
+	quiet()
+	# Zıplarken kafası uçar!
+	cam(Vector3(-19.4, 4.4, 4.6), spot + Vector3(0, 3.6, 0), 0.4, 50)
+	await wait(0.5)
+	var head := prof.head
+	var y0 := head.position.y
+	sfx("boss_jump")
+	prop(head, "position:y", y0 + 1.5, 0.35, Tween.TRANS_QUAD, Tween.EASE_OUT)
+	prop(head, "rotation:y", head.rotation.y + TAU, 0.9)
+	exercising[0] = false
+	prof.hop = 0.0
+	prof.arms_up = 1.0
+	await wait(0.4)
+	float_text(spot + Vector3(0, 6.6, 0), "Ay, kafam!", Color("e6e0ff"), 66, 1.2)
+	prop(head, "position:y", y0, 0.45, Tween.TRANS_BOUNCE, Tween.EASE_OUT)
+	await wait(0.55)
+	sfx("pack")
+	prof.arms_up = 0.0
+	shake(0.15)
+	await wait(0.6)
+	float_text(spot + Vector3(0, 6.2, 0), "Ehem... kimse görmedi.", Color("e6e0ff"), 50, 1.4)
+	await wait(1.3)
+	# Oyuncu konuşur
+	cam(Vector3(-17.8, 3.6, 8.6), Vector3(-18.0, 1.8, 0.0), 0.6, 52)
+	await wait(0.4)
+	await say("sen", "Buz Profesörü! Bütün sınıfları kurtardım. Okulumuzu geri ver!")
+	face(prof, pl.global_position, 0.4)
+	await wait(0.4)
+	await say("profesor", "Demek sınıflarımı eriten sensin! Ama asıl sınav şimdi başlıyor!")
+	await say("sen", "Okulumuzu neden donduruyorsun ki?")
+	cam(Vector3(-16.4, 4.0, 3.6), spot + Vector3(0, 3.3, 0), 0.5, 48)
+	await wait(0.3)
+	sfx("sniff")
+	await say("profesor", "Çünkü... bahar gelirse ben ERİRİM! O yüzden kış hiç bitmemeli!", {"shake": true})
+	quiet()
+	# Pamuk yardıma gelir
+	var pp := sen_pos + Vector3(0.4, 0, 1.8)
+	var pamuk := snowman(PAMUK_CFG, pp, yaw_to(pp, spot), 0.85)
+	poof(pp + Vector3(0, 0.8, 0), Color("bfffe8"), 1.6)
+	sfx("summon")
+	pamuk.hop = 1.0
+	later(0.8, func(): pamuk.hop = 0.0)
+	cam(Vector3(-16.6, 2.4, 6.6), Vector3(-15.0, 1.1, 1.4), 0.5, 46)
+	await wait(0.9)
+	await say("pamuk", "Hop! Ben de geldim! Birlikte yeneriz!")
+	me.cheer = 1.0
+	await wait(0.6)
+	me.cheer = 0.0
+	# Düdük: SINAV ZAMANI!
+	cam(Vector3(-17.8, 3.8, 8.8), Vector3(-18.4, 2.0, 0.0), 0.5, 54)
+	await wait(0.3)
+	sfx("whistle")
+	prof.arms_up = 1.0
+	await say("profesor", "Düüüt! *SINAV ZAMANI!*", {"shake": true, "hold": 1.0})
+	quiet()
+	# Gerçek Pamuk (KARDAN DOST) kapışmada yanında olur
+	pamuk.visible = false
+	var ally := Ally.new().setup(game, pp)
+	ally.life = 40.0
+	game.allies.append(ally)
+	game.add_child(ally)
+	prof.visible = false
+	poof(spot + Vector3(0, 2.0, 0), Color("cfc4ff"), 3.0)
+	await wait(0.3)
+
+
+# ================================================================== SPOR SALONU: PROFESÖR YENİLDİ
+## Profesör dağılır, sonra sersem sersem toparlanır (kafası ters takılı!). Neden üzgün olduğunu
+## anlatır; oyuncu kantindeki kocaman dondurucuyu önerir. Profesör çok sevinir ve okulu geri
+## verir... ama giderken "Bir dahaki zilde RÖVANŞ!" diye bağırır.
+
+func spor_son() -> void:
+	var sc := game.school
+	var pl := game.player
+	var me := pl.model
+	var center := sc.gym_center()
+	_hide_allies()
+	var spot := center + Vector3(0, 0, -1.2)
+	var sen_pos := spot + Vector3(3.4, 0, 1.4)
+	pl.global_position = sen_pos
+	me.rotation.y = yaw_to(sen_pos, spot)
+	cam(Vector3(-18.0, 4.2, 7.4), spot + Vector3(0, 1.4, 0), 0.0, 50)
+	cine(true, 0.8)
+	ui.bars(true, 0.6)
+	Sfx.stop_music()
+	await wait(1.4)
+	# Parçalar birleşir: Profesör sersem, kafası ters!
+	# Gövde kameraya dönük, kafası ise arkaya bakıyor (ters takılmış!)
+	var prof := _prof(spot, PI, 2.0)
+	prof.low.scale = Vector3(1.15, 0.8, 1.15)
+	prof.head.rotation.y = PI
+	poof(spot + Vector3(0, 1.5, 0), Color.WHITE, 2.6)
+	sfx("pack")
+	var stars := Node3D.new()
+	prof.head.add_child(stars)
+	actors.append(stars)
+	stars.position = Vector3(0, 0.55, 0)
+	for i in 3:
+		var a := i * TAU / 3.0
+		B.add(stars, Pickup.star_mesh(), B.mat(Color("ffe27a"), 0.3, {"emit": 1.0}), Vector3(cos(a) * 0.35, 0, sin(a) * 0.35), Vector3.ZERO, Vector3.ONE * 0.45, false)
+	prop(stars, "rotation:y", TAU * 6.0, 14.0, Tween.TRANS_LINEAR)
+	prof.wobble = 0.6
+	cam(Vector3(-18.6, 3.0, 5.6), spot + Vector3(0, 2.3, 0), 0.6, 46)
+	await wait(1.0)
+	await say("profesor", "Ahh... başım dönüyor... Neden herkes ters duruyor?")
+	quiet()
+	# Çıt! Kafasını düzeltir
+	sfx("click")
+	sfx("pack")
+	prop(prof.head, "rotation:y", 0.0, 0.25, Tween.TRANS_BACK, Tween.EASE_OUT)
+	float_text(spot + Vector3(0, 5.2, 0), "Çıt!", Color.WHITE, 60, 0.8)
+	await wait(0.9)
+	stars.visible = false
+	prof.wobble = 0.0
+	sfx("sniff")
+	float_text(spot + Vector3(0, 5.0, 0), "Hıçk!", Color("bfe6ff"), 52, 1.0)
+	await say("profesor", "Kaybettim... Ama ben sadece baharda erimek istemedim! Hüüü hüüü!")
+	# Gözyaşları buz tanesi olup yere düşer
+	for i in 4:
+		later(i * 0.3, func(): sparkle(spot + Vector3(randf_range(-0.4, 0.4), 3.4, 0.5), Color("bfe6ff"), 3))
+	cam(Vector3(-16.2, 2.6, 6.4), Vector3(-17.6, 1.5, -0.6), 0.6, 50)
+	face(me, spot, 0.3)
+	await wait(0.5)
+	await say("sen", "Üzülme Profesör! Kantindeki dondurucu kocaman. Baharı orada serin serin geçirirsin!")
+	# Pamuk da çıkagelir
+	var pp := sen_pos + Vector3(-0.6, 0, 1.6)
+	var pamuk := snowman(PAMUK_CFG, pp, yaw_to(pp, spot), 0.85)
+	poof(pp + Vector3(0, 0.8, 0), Color("bfffe8"), 1.4)
+	sfx("summon")
+	await wait(0.4)
+	await say("pamuk", "Ben de seninle kalırım! Dondurucuda kartopu oynarız!")
+	quiet()
+	# Profesör'ün yüzü aydınlanır
+	cam(Vector3(-18.6, 3.0, 5.6), spot + Vector3(0, 2.4, 0), 0.5, 46)
+	prof.low.scale = Vector3.ONE
+	prof.hop = 0.6
+	float_text(spot + Vector3(0, 5.4, 0), "!", Color("ffe27a"), 100, 0.8)
+	sfx("powerup")
+	await wait(0.6)
+	prof.hop = 0.0
+	await say("profesor", "Dondurucu mu?! Kocaman bir dondurucu! Bunu hiç düşünmemiştim!")
+	await say("profesor", "Peki! Okulunuzu geri veriyorum!")
+	quiet()
+	# Şıp! Bütün okul erir
+	prof.arms_up = 1.0
+	cam(Vector3(-17.0, 6.0, 10.5), spot + Vector3(0, 0.8, 0), 0.6, 58)
+	await wait(0.5)
+	sfx("magic")
+	sfx("win")
+	flash(Color("fff3c4"), 0.7, 0.6)
+	ring_wave(spot + Vector3(0, 0.12, 0), 36.0, 2.2, Color("ffd27a"))
+	sc.story_give_back()
+	game.fx.confetti(spot + Vector3(0, 3.0, 0), 140)
+	me.cheer = 1.0
+	pamuk.hop = 1.0
+	await wait(2.0)
+	me.cheer = 0.0
+	pamuk.hop = 0.0
+	prof.arms_up = 0.0
+	# ...ama giderken
+	cam(Vector3(-18.6, 3.0, 5.6), spot + Vector3(0, 2.4, 0), 0.5, 46)
+	await wait(0.4)
+	await say("profesor", "Ama bir dahaki zilde... *RÖVANŞ!* Ha ha haa!", {"shake": true})
+	quiet()
+	sfx("whistle")
+	poof(spot + Vector3(0, 2.0, 0), Color("cfc4ff"), 3.0)
+	sparkle(spot + Vector3(0, 2.5, 0), Color("9fe8ff"), 20)
+	prof.visible = false
+	await wait(0.8)
+	cam(Vector3(-16.4, 2.4, 6.8), Vector3(-17.0, 1.2, 1.0), 0.5, 46)
+	face(me, Vector3(-16.0, 0, 6.0), 0.3)
+	face(pamuk, Vector3(-16.0, 0, 6.0), 0.3)
+	await wait(0.5)
+	await say("pamuk", "Bu Profesör hiç değişmeyecek!")
+	me.cheer = 1.0
+	await say("sen", "Gelsin bakalım! Kartoplarım hazır!")
+	me.cheer = 0.0
+	quiet()
+	pamuk.visible = false
+	poof(pp + Vector3(0, 0.8, 0), Color("bfffe8"), 1.2)
 	await wait(0.3)

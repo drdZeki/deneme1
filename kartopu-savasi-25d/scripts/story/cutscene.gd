@@ -55,6 +55,11 @@ func begin() -> void:
 	game.player.velocity = Vector3.ZERO
 	game.player._hvel = Vector3.ZERO
 	game.player.model.walk = 0.0
+	# Sahne boyunca kimse kimseye saldırmaz: düşmanlar durur, oyuncu vurulmaz
+	game.player.invuln = 999.0
+	for e in game.enemies:
+		if is_instance_valid(e):
+			e.set_physics_process(false)
 	game.cam_rig.cine_from_game()
 
 
@@ -84,6 +89,10 @@ func finish() -> void:
 		tw.tween_property(rig, "cine_w", 0.0, 1.2).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 		await tw.finished
 	pl.set_physics_process(true)
+	pl.invuln = 1.2 if not game.enemies.is_empty() else 0.0
+	for e in game.enemies:
+		if is_instance_valid(e):
+			e.set_physics_process(true)
 	Inp.reset()
 	game.hud.visible = true
 	game.controls.visible = true

@@ -65,9 +65,27 @@ Donmuş Müdür Bey ve Ayşe Öğretmen oyunda **buz heykeli** olarak durur. **1
 Aferin, hepinize 100 puan!"*). **Buz Profesörü yenilince** Müdür Bey çözülür ve çayını yudumlamaya
 devam eder. Kurtardığın yetişkinler yanlarına gelince sana döner ve konuşur.
 
+### 🏀 Spor salonu: son ders
+**Spor salonuna ilk girişte** Buz Profesörü'nü ısınma hareketi yaparken bulursun
+(*"Bir-iki! Bir-iki!"*). Zıplarken kafası uçar, yakalayıp yerine takar: *"Ehem... kimse görmedi."*
+Sonra sırrını söyler: *"Bahar gelirse ben ERİRİM!"* **Pamuk** yardıma gelir ve kapışma boyunca
+yanında savaşır. Düdük çalar: *"SINAV ZAMANI!"*
+
+**Profesör yenilince** dağılır, sonra sersem sersem toparlanır, ama kafası **ters takılmıştır**
+(*"Neden herkes ters duruyor?"* ... *Çıt!*). Ağlar: *"Ben sadece baharda erimek istemedim!"*
+Sen **kantindeki kocaman dondurucuyu** önerirsin, Pamuk da *"Seninle kalırım!"* der. Profesör
+çok sevinir, okulu geri verir ve bütün okul erir... ama giderken bağırır: *"Bir dahaki zilde
+RÖVANŞ!"* (Bu yüzden okul her macerada yeniden donar.)
+
+| | |
+|---|---|
+| ![Isınma hareketleri](docs/kartopu-25d/spor-isinma.jpg) | ![Bahar gelirse ererim!](docs/kartopu-25d/spor-eririm.jpg) |
+| ![Kafası ters!](docs/kartopu-25d/spor-ters-kafa.jpg) | ![Rövanş!](docs/kartopu-25d/spor-rovans.jpg) |
+
 ### Sahneler hakkında
 - Her sahne **bir kez** kendiliğinden oynar. Yeniden izlemek için **Ayarlar → HİKÂYEYİ YENİDEN
-  İZLE**: açılış hemen, okul sahnesi okula ilk girişte yeniden oynar.
+  İZLE**: açılış hemen, okul ve spor salonu sahneleri o yerlere ilk girişte yeniden oynar.
+- Sahne oynarken düşmanlar durur, oyuncu vurulmaz.
 - Sahne oyunun kendi 3D dünyasında, oyunun karakterleriyle oynar. Kamera kayar, gökyüzü kararır,
   büyü ışınları ve dalgaları çıkar.
 - Konuşmalar altta, konuşanın **kodla çizilmiş portresi** ve renkli adıyla yazılır. Yazı harf harf
@@ -221,7 +239,8 @@ kartopu-savasi-25d/
   `--rooms=1a,muzik` (kurtarılmış sınıflar), `--dooropen`, `--census` (çizim analizi),
   `--intro` / `--nointro` (açılış sahnesini her zaman / hiç oynatma), `--skipat=6` (sahneyi
   6. saniyede atla), `--tapevery=1.5` (konuşmaları dokunarak hızlandır); okul sahnesini doğrudan
-  izlemek için `--inside --intro`.
+  izlemek için `--inside --intro`; spor salonu sahneleri için
+  `--inside --rooms=1a,muzik,kutup,resim,kantin --intro --ppos=-14.5x0 --killboss=3`.
 
 ---
 

@@ -45,6 +45,11 @@ func _ready() -> void:
 	hp = max_hp
 	super._ready()
 	game.shake(0.6)
+	# Test: boss doğduktan birkaç saniye sonra kendiliğinden yenilsin (--killboss=3)
+	if GameState.args.has("killboss"):
+		get_tree().create_timer(float(GameState.args["killboss"]), false).timeout.connect(func():
+			if is_instance_valid(self) and alive:
+				take_hit(hp + 5, Vector3(0, 0, -1)))
 
 
 func _build_model() -> void:

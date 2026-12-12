@@ -5,6 +5,7 @@ extends Node
 ## --census (çizilen düğümleri say), --hide=Static+Dynamic (çizim çağrısı ölçümü),
 ## --intro (açılış sahnesini her seferinde oynat), --nointro (hiç oynatma),
 ## --skipat=6 (sahneyi 6. saniyede atla), --tapevery=0.8 (konuşmaları dokunarak hızlandır)
+## --killboss=3 (boss doğduktan 3 sn sonra yenilsin)
 
 var current: Node = null
 

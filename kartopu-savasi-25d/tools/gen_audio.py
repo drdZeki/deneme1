@@ -458,6 +458,24 @@ def story_sfx():
     whistle = sweep(1200, 1700, 0.5) * env_adsr(int(SR * 0.5), 0.05, 0.1, 0.6, 0.2) * 0.25
     save("snore", mix(snore, at(whistle, 0.8)), 0.55)
 
+    # Beden eğitimi düdüğü: "düüüt!" (tiz, titreşimli, iki kısa bir uzun)
+    parts = []
+    for off, d in ((0.0, 0.12), (0.17, 0.12), (0.34, 0.55)):
+        tt = t_axis(d)
+        ff = 2650 * (1 + 0.012 * np.sign(np.sin(2 * np.pi * 34 * tt)))
+        w = np.sin(np.cumsum(2 * np.pi * ff / SR)) + 0.3 * np.sin(np.cumsum(2 * np.pi * 2 * ff / SR))
+        w += highpass(noise(d), 3000) * 0.35
+        parts.append(at(w * env_adsr(len(tt), 0.01, 0.03, 0.85, 0.04), off))
+    save("whistle", mix(*parts), 0.45)
+
+    # Burun çekme / hıçkırık: "hıçk!" (kısa iki nefes + minik inen ses)
+    parts = []
+    for off in (0.0, 0.32):
+        n = bandnoise(0.18, 700, 3500) * env_adsr(int(SR * 0.18), 0.02, 0.05, 0.6, 0.08)
+        hic = sweep(520, 360, 0.09, "tri") * env_exp(int(SR * 0.09), 18) * 0.5
+        parts.append(at(mix(n, at(hic, 0.1)), off))
+    save("sniff", mix(*parts), 0.5)
+
 
 # Kötü Profesör ezgisi: parmak ucunda yürüyen, sinsi ama komik bir marş (la minör)
 MELODY_V_A = [

@@ -535,7 +535,7 @@ func _wants_intro() -> bool:
 
 ## Okul sahnesi gibi sonraki sahneler: ilk kez bir kere oynar (--intro: her zaman, --nointro: hiç).
 ## Anında girişlerde (test: --inside) yalnız --intro ile oynar.
-func _wants_story(id: String, instant := false) -> bool:
+func wants_story(id: String, instant := false) -> bool:
 	var a := GameState.args
 	if GameState.bot or a.has("nointro"):
 		return false
@@ -574,7 +574,7 @@ func play_story(id: String) -> void:
 		"acilis":
 			state = "intro"
 			_state_t = 0.5
-		"okul":
+		"okul", "spor", "spor_son":
 			state = "school"
 
 # ================================================================== okul macerası
@@ -656,7 +656,7 @@ func enter_school(instant := false) -> void:
 	player.set_physics_process(true)
 	state = "school"
 	# Hikâye: okula ilk girişte "Biraz önce..." sahnesi (Müdür Bey ve Ayşe Öğretmen donar)
-	if school_cleared.is_empty() and school_level == 0 and _wants_story("okul", instant):
+	if school_cleared.is_empty() and school_level == 0 and wants_story("okul", instant):
 		await play_story("okul")
 	elif not instant:
 		await _fade_to(0.0, "")
