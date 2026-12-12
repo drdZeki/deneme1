@@ -1740,14 +1740,14 @@ func _room_look(r: Dictionary, frozen: bool, dur: float) -> void:
 ## Spor salonuna ilk girişte: Profesör ısınma hareketleri yapıyor (sahne), sonra kapışma başlar
 func _gym_story(r: Dictionary) -> void:
 	await game.play_story("spor")
-	if is_instance_valid(self) and active_room.is_empty():
+	if is_instance_valid(self) and active_room.is_empty() and game.replay == "":
 		_start_fight(r)
 
 
 ## Profesör yenilince: dondurucu fikri, okulu geri verir (sahne), sonra büyük ödül
 func _gym_end_story(r: Dictionary) -> void:
 	await game.play_story("spor_son")
-	if not is_instance_valid(self):
+	if not is_instance_valid(self) or game.replay != "":
 		return
 	var c: Rect2 = r.rect
 	story_give_back()

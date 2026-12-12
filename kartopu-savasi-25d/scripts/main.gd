@@ -6,6 +6,8 @@ extends Node
 ## --intro (açılış sahnesini her seferinde oynat), --nointro (hiç oynatma),
 ## --skipat=6 (sahneyi 6. saniyede atla), --tapevery=0.8 (konuşmaları dokunarak hızlandır)
 ## --killboss=3 (boss doğduktan 3 sn sonra yenilsin), --bossfirst (boss dalganın ilk düşmanı olsun)
+## --page=hikaye (menüde Hikâye Defteri), --storyall (defterdeki bütün sahneler açık),
+## --replay=okul (defterden bir sahneyi izle; bitince deftere dönülür)
 
 var current: Node = null
 
@@ -57,7 +59,10 @@ func show_menu() -> void:
 	var m := MainMenu.new()
 	_swap(m)
 	m.play_pressed.connect(start_game)
-	if GameState.args.has("page"):
+	if GameState.menu_page != "":
+		m.call_deferred("_show_" + GameState.menu_page)
+		GameState.menu_page = ""
+	elif GameState.args.has("page"):
 		m.call_deferred("_show_" + String(GameState.args["page"]))
 
 

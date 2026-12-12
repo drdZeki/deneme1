@@ -35,6 +35,23 @@ const WAKERS := [
 ]
 
 
+## Hikâye Defteri (ana menü): sahneler oyundaki sırasıyla. Bir sahne oyunda bir kez
+## izlenince defterde açılır ve oradan istenildiği kadar yeniden izlenir.
+## who: karttaki portre (bkz. Portraits), hint: henüz açılmamışsa nerede açılacağı
+const BOOK := [
+	{"id": "acilis", "title": "Kar Şenliği Sabahı", "desc": "Pamuk doğuyor, okul donuyor!",
+		"who": "pamuk", "color": Color("35b46a"), "hint": "İlk oyunda açılır"},
+	{"id": "kar_krali", "title": "Kar Kralı Geliyor!", "desc": "Uzuuun unvan listesi: KISA\u00a0KES!",
+		"who": "kral", "color": Color("8e2de2"), "hint": "5. teneffüste açılır"},
+	{"id": "okul", "title": "Biraz Önce...", "desc": "Buzlu çay ve buz sınavı",
+		"who": "mudur", "color": Color("8a5a3c"), "hint": "Okula ilk girişte açılır"},
+	{"id": "spor", "title": "Son Ders", "desc": "Isınma hareketi ve uçan kafa!",
+		"who": "profesor", "color": Color("3a8dde"), "hint": "Spor salonunda açılır"},
+	{"id": "spor_son", "title": "Dondurucu Fikri", "desc": "Okul kurtuldu ama... RÖVANŞ!",
+		"who": "sen", "color": Color("f0a020"), "hint": "Buz Profesörü'nü yenince açılır"},
+]
+
+
 ## Bir sahneyi baştan sona oynatır
 func play(id: String) -> void:
 	begin()

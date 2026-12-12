@@ -58,6 +58,8 @@ var _fade_label: Label
 var story: Story = null
 ## Hikâye sahnesinin geçtiği yer (Kar Kralı'nın geldiği nokta)
 var story_spot := Vector3.ZERO
+## Hikâye Defteri'nden izlenen sahne: oynar, bitince menüye (deftere) dönülür
+var replay := ""
 
 
 func _ready() -> void:
@@ -111,7 +113,13 @@ func _ready() -> void:
 		_tut_t = 1.0
 	# Hikâye: ilk oyunda açılış sahnesi oynar (Buz Profesörü okulun kapısını dondurur).
 	# Sahne yoksa kapı zaten buzla kilitli başlar; zil ilk çalınca buz kırılır.
-	if _wants_intro():
+	replay = GameState.replay_story
+	GameState.replay_story = ""
+	if replay != "":
+		_tut_step = 0
+		state = "cutscene"
+		_play_replay.call_deferred()
+	elif _wants_intro():
 		state = "cutscene"
 		play_story.call_deferred("acilis")
 	else:
@@ -547,6 +555,8 @@ func _wants_intro() -> bool:
 ## Okul sahnesi gibi sonraki sahneler: ilk kez bir kere oynar (--intro: her zaman, --nointro: hiç).
 ## Anında girişlerde (test: --inside) yalnız --intro ile oynar.
 func wants_story(id: String, instant := false) -> bool:
+	if replay != "":
+		return id == replay
 	var a := GameState.args
 	if GameState.bot or a.has("nointro"):
 		return false
@@ -582,6 +592,12 @@ func play_story(id: String) -> void:
 	story.queue_free()
 	story = null
 	GameState.mark_story_seen(id)
+	# Hikâye Defteri'nden izlendiyse oyun başlamaz: deftere geri dönülür
+	if replay != "":
+		state = "replay_done"
+		GameState.menu_page = "hikaye"
+		request_menu.emit()
+		return
 	match id:
 		"kar_krali":
 			state = prev
@@ -590,6 +606,33 @@ func play_story(id: String) -> void:
 			_state_t = 0.5
 		"okul", "spor", "spor_son":
 			state = "school"
+
+## Hikâye Defteri: seçilen sahneyi kendi yerinde kurup oynatır (bitince menüye dönülür)
+func _play_replay() -> void:
+	hud.visible = false
+	controls.visible = false
+	match replay:
+		"acilis":
+			await play_story("acilis")
+		"kar_krali":
+			yard.set_door_iced(true)
+			player.global_position = Vector3(0, 0, 10)
+			story_spot = Vector3(0, 0, 1)
+			await play_story("kar_krali")
+		"okul":
+			yard.set_door_iced(true)
+			await enter_school(true)
+		"spor", "spor_son":
+			yard.set_door_iced(true)
+			for id in SchoolInterior.FIGHT_ROOMS:
+				school_cleared.append(id)
+			await enter_school(true)
+			hud.visible = false
+			await play_story(replay)
+		_:
+			GameState.menu_page = "hikaye"
+			request_menu.emit()
+
 
 ## Kar Kralı'nın ilk gelişi: sahne oyuncunun önünde geçer, sonra Kral tam orada savaşa katılır
 func _king_story() -> void:
@@ -602,7 +645,7 @@ func _king_story() -> void:
 		k = map.clamp_to_yard(pp - d * 9.0, 4.0)
 	story_spot = k
 	await play_story("kar_krali")
-	if mode == "yard" and state != "over":
+	if mode == "yard" and state != "over" and replay == "":
 		spawn_enemy("boss", story_spot)
 
 # ================================================================== okul macerası
@@ -686,6 +729,8 @@ func enter_school(instant := false) -> void:
 	# Hikâye: okula ilk girişte "Biraz önce..." sahnesi (Müdür Bey ve Ayşe Öğretmen donar)
 	if school_cleared.is_empty() and school_level == 0 and wants_story("okul", instant):
 		await play_story("okul")
+		if replay != "":
+			return
 	elif not instant:
 		await _fade_to(0.0, "")
 	if school_cleared.is_empty():

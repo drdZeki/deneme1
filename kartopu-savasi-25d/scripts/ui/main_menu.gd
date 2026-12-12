@@ -1,7 +1,7 @@
 class_name MainMenu
 extends Node3D
 ## Ana menü: arka planda okul bahçesi, el sallayan karakter, dönen kamera.
-## Sayfalar: ana sayfa, gardırop (şapka/renk mağazası), nasıl oynanır, ayarlar.
+## Sayfalar: ana sayfa, gardırop (şapka/renk mağazası), hikâye defteri, nasıl oynanır, ayarlar.
 
 signal play_pressed
 
@@ -191,8 +191,8 @@ func _show_home() -> void:
 	v.anchor_bottom = 0.5
 	v.offset_left = -440
 	v.offset_right = -60
-	v.offset_top = -170
-	v.offset_bottom = 250
+	v.offset_top = -205
+	v.offset_bottom = 265
 	_page.add_child(v)
 	var play := UiKit.button("OYNA!", Color("4cc37a"), 64, 380)
 	play.pressed.connect(func(): play_pressed.emit())
@@ -200,6 +200,9 @@ func _show_home() -> void:
 	var w := UiKit.button("GARDIROP", Color("b06ae0"), 38, 380)
 	w.pressed.connect(_show_wardrobe)
 	v.add_child(w)
+	var st := UiKit.button("HİKÂYE", Color("ff6fae"), 38, 380)
+	st.pressed.connect(_show_hikaye)
+	v.add_child(st)
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 14)
 	v.add_child(h)
@@ -409,6 +412,114 @@ func _show_help() -> void:
 	UiKit.pop(p)
 
 
+## Hikâye Defteri: oyunda izlenen sahneler burada açılır ve yeniden izlenir.
+## Açılmamış sahneler kilitlidir ve nerede açılacaklarını söyler.
+func _show_hikaye() -> void:
+	_page_name = "hikaye"
+	_cam_mode = "orbit"
+	_clear_page()
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_page.add_child(center)
+	var p := UiKit.panel()
+	var ps: StyleBoxFlat = p.get_theme_stylebox("panel")
+	ps.content_margin_top = 22
+	ps.content_margin_bottom = 26
+	center.add_child(p)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 8)
+	p.add_child(v)
+	var opened := 0
+	for sc in Story.BOOK:
+		if GameState.story_was_seen(sc.id):
+			opened += 1
+	v.add_child(UiKit.label("HİKÂYE DEFTERİ", 52, Color("ff6fae"), Color.WHITE, 0))
+	var sub := UiKit.label("Açılan sahneleri yeniden izle!   %d / %d" % [opened, Story.BOOK.size()], 24, Color("5a6a8a"), Color.WHITE, 0)
+	v.add_child(sub)
+	var g := GridContainer.new()
+	g.columns = 2
+	g.add_theme_constant_override("h_separation", 14)
+	g.add_theme_constant_override("v_separation", 10)
+	v.add_child(g)
+	for i in Story.BOOK.size():
+		var card := _story_card(Story.BOOK[i], i + 1)
+		g.add_child(card)
+		UiKit.pop(card, 0.08 + i * 0.06)
+	var back := UiKit.button("GERİ", Color("3a8dde"), 30, 220)
+	var bc := CenterContainer.new()
+	bc.add_child(back)
+	v.add_child(bc)
+	back.pressed.connect(_show_home)
+	UiKit.pop(p)
+
+
+## Defterdeki bir sahne kartı: sıra numarası, konuşanın portresi, ad, kısa anlatım, İZLE tuşu
+func _story_card(sc: Dictionary, n: int) -> Control:
+	var open := GameState.story_was_seen(sc.id)
+	var col: Color = sc.color
+	var card := PanelContainer.new()
+	var cs := UiKit.style(col.lightened(0.82) if open else Color("e9edf3"), 24, col if open else Color("b9c3d3"), 4, 4)
+	cs.content_margin_left = 12
+	cs.content_margin_right = 14
+	cs.content_margin_top = 8
+	cs.content_margin_bottom = 8
+	card.add_theme_stylebox_override("panel", cs)
+	card.custom_minimum_size = Vector2(486, 100)
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 12)
+	card.add_child(h)
+	# Portre (kilitliyse gri soru işareti)
+	var pic := Control.new()
+	pic.custom_minimum_size = Vector2(88, 88)
+	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pic.draw.connect(func():
+		var c := Vector2(44, 44)
+		if open:
+			Portraits.draw(pic, sc.who, c, 36.0, col, 1.0)
+		else:
+			pic.draw_circle(c, 44.0, Color("b9c3d3"))
+			pic.draw_circle(c, 39.0, Color("d6dde8"))
+			pic.draw_string(UiKit.font(), Vector2(0, 66), "?", HORIZONTAL_ALIGNMENT_CENTER, 88, 60, Color("8a96aa"))
+		# Sıra numarası rozeti
+		pic.draw_circle(Vector2(12, 12), 14.0, col if open else Color("8a96aa"))
+		pic.draw_string(UiKit.font(), Vector2(0, 21), str(n), HORIZONTAL_ALIGNMENT_CENTER, 24, 22, Color.WHITE))
+	h.add_child(pic)
+	var tv := VBoxContainer.new()
+	tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tv.alignment = BoxContainer.ALIGNMENT_CENTER
+	tv.add_theme_constant_override("separation", 0)
+	h.add_child(tv)
+	var title := UiKit.label(sc.title if open else "???", 28, col.darkened(0.25) if open else Color("7a869a"), Color.WHITE, 0)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	tv.add_child(title)
+	var desc := UiKit.label(sc.desc if open else sc.hint, 19, Color("4a5874") if open else Color("8a96aa"), Color.WHITE, 0)
+	desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	desc.custom_minimum_size = Vector2(230, 0)
+	desc.add_theme_constant_override("line_spacing", -7)
+	tv.add_child(desc)
+	var bc := CenterContainer.new()
+	h.add_child(bc)
+	if open:
+		var watch := UiKit.button("İZLE", Color("4cc37a"), 26, 108)
+		watch.custom_minimum_size = Vector2(108, 56)
+		watch.pressed.connect(func():
+			GameState.replay_story = sc.id
+			play_pressed.emit())
+		bc.add_child(watch)
+	else:
+		var lock := Control.new()
+		lock.custom_minimum_size = Vector2(108, 56)
+		lock.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		lock.draw.connect(func():
+			var c := Vector2(54, 30)
+			lock.draw_arc(c + Vector2(0, -8), 11.0, PI, TAU, 16, Color("8a96aa"), 5.0, true)
+			lock.draw_rect(Rect2(c + Vector2(-16, -8), Vector2(32, 26)), Color("8a96aa"))
+			lock.draw_circle(c + Vector2(0, 4), 4.0, Color("e9edf3")))
+		bc.add_child(lock)
+	return card
+
+
 ## Test/kısayol: Ayarlar sayfasını ve görüntü penceresini açar (--page=gfx)
 func _show_gfx() -> void:
 	_show_settings()
@@ -479,14 +590,6 @@ func _show_settings() -> void:
 		Gfx.set_overlay(not GameState.perf_overlay)
 		perf_txt.call())
 	grid.add_child(perf)
-	# Hikâyeyi yeniden izle: bütün sahneler "izlenmedi" sayılır (açılış hemen, okul sahnesi
-	# okula ilk girişte yeniden oynar) ve oyun başlar
-	var story := UiKit.button("HİKÂYEYİ YENİDEN İZLE", Color("ff6fae"), 30, 694)
-	story.pressed.connect(func():
-		GameState.story_seen.clear()
-		GameState.save_data()
-		play_pressed.emit())
-	v.add_child(story)
 	var gfx := UiKit.button("GÖRÜNTÜ VE PERFORMANS", Color("2fb6a8"), 30, 694)
 	gfx.pressed.connect(func():
 		var gp := GfxPanel.new()

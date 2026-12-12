@@ -41,6 +41,10 @@ var easy := false  ## Kolay mod: daha çok can, daha az düşman (küçük çocu
 var tutorial_done := false
 ## İzlenen hikâye sahneleri (örn. "acilis"): bir kez kendiliğinden oynar
 var story_seen: Array = []
+## Hikâye Defteri: menüden yeniden izlenecek sahne (oyun bu sahneyi oynatıp menüye döner)
+var replay_story := ""
+## Menü açılınca gösterilecek sayfa (örn. "hikaye": sahne bitince deftere dön)
+var menu_page := ""
 
 ## Komut satırı argümanları (test için: --scene=game --bot --shots=...)
 var args: Dictionary = {}
@@ -56,6 +60,12 @@ func _ready() -> void:
 	load_data()
 	if args.has("easy"):
 		easy = true
+	# Test: Hikâye Defteri'ndeki bütün sahneler açık olsun (--storyall)
+	if args.has("storyall"):
+		story_seen = ["acilis", "kar_krali", "okul", "spor", "spor_son"]
+	# Test: Hikâye Defteri'nden bir sahneyi doğrudan izle (--scene=game --replay=okul)
+	if args.has("replay"):
+		replay_story = String(args["replay"])
 
 
 func player_cfg() -> Dictionary:

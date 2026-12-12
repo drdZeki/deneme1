@@ -98,9 +98,17 @@ RÖVANŞ!"* (Bu yüzden okul her macerada yeniden donar.)
 | ![Isınma hareketleri](docs/kartopu-25d/spor-isinma.jpg) | ![Bahar gelirse ererim!](docs/kartopu-25d/spor-eririm.jpg) |
 | ![Kafası ters!](docs/kartopu-25d/spor-ters-kafa.jpg) | ![Rövanş!](docs/kartopu-25d/spor-rovans.jpg) |
 
+### 📚 Hikâye Defteri
+Ana menüdeki **HİKÂYE** tuşu Hikâye Defteri'ni açar. Oyunda izlenen her sahne defterde açılır
+ve **İZLE** tuşuyla istenildiği kadar yeniden izlenir; sahne bitince (ya da atlanınca) deftere
+dönülür. Henüz görülmemiş sahneler kilitlidir ve nerede açılacaklarını söyler ("5. teneffüste
+açılır", "Spor salonunda açılır"...). Kartlar oyundaki sırayla dizilir:
+1. Kar Şenliği Sabahı · 2. Kar Kralı Geliyor! · 3. Biraz Önce... · 4. Son Ders · 5. Dondurucu Fikri
+
+<img src="docs/kartopu-25d/hikaye-defteri.jpg" width="640" alt="Hikâye Defteri">
+
 ### Sahneler hakkında
-- Her sahne **bir kez** kendiliğinden oynar. Yeniden izlemek için **Ayarlar → HİKÂYEYİ YENİDEN
-  İZLE**: açılış hemen; Kar Kralı, okul ve spor salonu sahneleri sıraları gelince yeniden oynar.
+- Her sahne oyunda **bir kez** kendiliğinden oynar; sonra Hikâye Defteri'nden yeniden izlenir.
 - Sahne oynarken düşmanlar durur, oyuncu vurulmaz.
 - Sahne oyunun kendi 3D dünyasında, oyunun karakterleriyle oynar. Kamera kayar, gökyüzü kararır,
   büyü ışınları ve dalgaları çıkar.
@@ -258,6 +266,8 @@ kartopu-savasi-25d/
   izlemek için `--inside --intro`; spor salonu sahneleri için
   `--inside --rooms=1a,muzik,kutup,resim,kantin --intro --ppos=-14.5x0 --killboss=3`.
   Kar Kralı sahnesi için `--wave=5 --bossfirst --intro` (boss dalganın ilk düşmanı olur).
+  Hikâye Defteri: `--scene=menu --page=hikaye --storyall` (bütün sahneler açık);
+  defterden bir sahneyi doğrudan izlemek için `--scene=game --replay=kar_krali`.
 
 ---
 
