@@ -408,6 +408,56 @@ def story_sfx():
     sw = bandnoise(dur, 400, 3000) * np.sin(np.pi * t / dur) ** 2
     save("whoosh", sw, 0.5)
 
+    # Çay höpürdetme: "hüüüp!" (yükselen ıslık gibi hava + ıslak fokurtu)
+    dur = 0.75
+    t = t_axis(dur)
+    f = 500 + 900 * (t / dur) ** 1.4
+    whistle = np.sin(np.cumsum(2 * np.pi * f / SR)) * 0.25
+    air = bandnoise(dur, 900, 3200) * (0.6 + 0.4 * np.sin(2 * np.pi * 23 * t))
+    slurp = (air + whistle) * env_adsr(len(t), 0.05, 0.1, 0.8, 0.2)
+    gulp = sweep(260, 120, 0.12) * env_exp(int(SR * 0.12), 25)
+    save("slurp", mix(slurp, at(gulp * 0.8, 0.72)), 0.6)
+
+    # Tebeşir gıcırtısı: kısa, tiz, titrek çizgiler
+    parts = []
+    for i, off in enumerate([0.0, 0.18, 0.34, 0.55]):
+        d = rng.uniform(0.09, 0.15)
+        tt = t_axis(d)
+        ff = rng.uniform(2300, 3100) + 250 * np.sin(2 * np.pi * 37 * tt)
+        sq = np.sin(np.cumsum(2 * np.pi * ff / SR)) * env_adsr(len(tt), 0.01, 0.02, 0.7, 0.03) * 0.35
+        scr = highpass(noise(d), 2500) * env_adsr(len(tt), 0.01, 0.02, 0.7, 0.03) * 0.5
+        parts.append(at(sq + scr, off))
+    save("chalk", mix(*parts), 0.45)
+
+    # Çocuk kıkırdaması: "hi-hi-hi-hi!" (tiz, kısa heceler)
+    parts = []
+    for i in range(5):
+        d = 0.09
+        tt = t_axis(d)
+        f0 = 900 - i * 45 + rng.uniform(-30, 30)
+        voice = osc_from_phase(np.cumsum(2 * np.pi * (f0 * (1 + 0.04 * np.sin(2 * np.pi * 30 * tt))) / SR), "pulse0.3")
+        breath = bandnoise(d, 2500, 6000) * 0.35
+        syl = lowpass(voice * 0.6 + breath, 3500) * env_adsr(len(tt), 0.005, 0.03, 0.6, 0.04)
+        parts.append(at(syl, i * 0.13))
+    save("giggle", mix(*parts), 0.5)
+
+    # Buz içinden boğuk ses: "Mmmf! Mmf mmmf!"
+    parts = []
+    for off, d, f0 in ((0.0, 0.32, 150), (0.4, 0.18, 175), (0.62, 0.38, 140)):
+        tt = t_axis(d)
+        ff = f0 * (1 + 0.15 * np.sin(np.pi * tt / d))
+        hum = osc_from_phase(np.cumsum(2 * np.pi * ff / SR), "saw")
+        hum = lowpass(hum, 420) * env_adsr(len(tt), 0.03, 0.05, 0.8, 0.08)
+        parts.append(at(hum, off))
+    save("mmf", mix(*parts), 0.7)
+
+    # Horlama: "hrrr... fiyuuu"
+    dur = 1.5
+    t = t_axis(dur)
+    snore = lowpass(noise(0.6), 300) * (0.6 + 0.4 * np.sign(np.sin(2 * np.pi * 28 * t_axis(0.6)))) * env_adsr(int(SR * 0.6), 0.1, 0.1, 0.8, 0.15)
+    whistle = sweep(1200, 1700, 0.5) * env_adsr(int(SR * 0.5), 0.05, 0.1, 0.6, 0.2) * 0.25
+    save("snore", mix(snore, at(whistle, 0.8)), 0.55)
+
 
 # Kötü Profesör ezgisi: parmak ucunda yürüyen, sinsi ama komik bir marş (la minör)
 MELODY_V_A = [

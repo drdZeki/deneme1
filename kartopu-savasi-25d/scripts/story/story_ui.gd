@@ -18,6 +18,10 @@ const SPEAKERS := {
 	"ece": {"name": "ECE", "color": Color("f0559c"), "pitch": 1.3},
 	"can": {"name": "CAN", "color": Color("f07a2a"), "pitch": 1.08},
 	"sen": {"name": "SEN", "color": Color("3a8dde"), "pitch": 1.2},
+	"mudur": {"name": "MÜDÜR BEY", "color": Color("8a5a3c"), "pitch": 0.75},
+	"mudur_buz": {"name": "MÜDÜR BEY (buzun içinden)", "color": Color("4fa3d9"), "pitch": 0.5},
+	"ogretmen": {"name": "AYŞE ÖĞRETMEN", "color": Color("2f9a93"), "pitch": 1.15},
+	"ali": {"name": "ALİ", "color": Color("f07a2a"), "pitch": 1.4},
 }
 
 var typing := false
@@ -43,11 +47,24 @@ var _t := 0.0
 var _box_tw: Tween
 var _cap_tw: Tween
 var _voice: AudioStreamPlayer
+var _sepia: ColorRect
+var _sepia_mat: ShaderMaterial
+var _past_label: Label
+var _past_k := 0.0
 
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	# "Biraz önce..." görünümü: ekranın altındaki 3B görüntüyü sepyaya boyar (yazılar etkilenmez)
+	_sepia = ColorRect.new()
+	_sepia.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_sepia.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_sepia_mat = ShaderMaterial.new()
+	_sepia_mat.shader = load("res://shaders/flashback.gdshader")
+	_sepia.material = _sepia_mat
+	_sepia.visible = false
+	add_child(_sepia)
 	_flash = ColorRect.new()
 	_flash.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_flash.color = Color(1, 1, 1, 0)
@@ -113,6 +130,13 @@ func _ready() -> void:
 	_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_overlay.draw.connect(_draw_overlay)
 	add_child(_overlay)
+
+	_past_label = UiKit.label("«« BİRAZ ÖNCE...", 30, Color("ffe7b0"), Color("4a2e12"), 8)
+	_past_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_past_label.position = Vector2(34, 12)
+	_past_label.size = Vector2(500, 46)
+	_past_label.modulate.a = 0.0
+	add_child(_past_label)
 
 	_skip_btn = UiKit.button("ATLA  »", Color(0.2, 0.3, 0.55, 0.85), 26, 150)
 	_skip_btn.custom_minimum_size = Vector2(150, 52)
@@ -199,6 +223,18 @@ func flash(color := Color.WHITE, strength := 0.85, dur := 0.5) -> void:
 	tw.tween_property(_flash, "color:a", 0.0, dur).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
 
+## "Biraz önce..." görünümünü açar/kapatır (sepya + kenar kararması + sol üstte yazı)
+func flashback(on: bool, dur := 0.8) -> void:
+	_sepia.visible = true
+	var tw := create_tween()
+	tw.tween_method(func(v: float):
+		_past_k = v
+		_sepia_mat.set_shader_parameter("amount", v), _past_k, 1.0 if on else 0.0, dur)
+	tw.parallel().tween_property(_past_label, "modulate:a", 1.0 if on else 0.0, dur)
+	if not on:
+		tw.tween_callback(func(): _sepia.visible = false)
+
+
 ## Ortada büyük başlık yazısı (sahne başı)
 func caption(text: String, sub := "", hold := 2.6) -> void:
 	_caption.text = text
@@ -229,7 +265,7 @@ func show_line(who: String, text: String, shake := false) -> void:
 	var bb := re.sub(text, "[color=#%s]$1[/color]" % hex, true)
 	var narrator := info.is_empty()
 	if narrator:
-		bb = "[center][i]" + bb + "[/i][/center]"
+		bb = "[center][color=#5a6a8a]" + bb + "[/color][/center]"
 	_text.text = bb
 	_text.visible_characters = 0
 	_chars = 0.0

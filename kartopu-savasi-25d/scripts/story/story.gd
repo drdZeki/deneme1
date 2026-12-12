@@ -41,6 +41,8 @@ func play(id: String) -> void:
 	match id:
 		"acilis":
 			await acilis()
+		"okul":
+			await okul()
 	await finish()
 
 # ================================================================== AÇILIŞ
@@ -249,3 +251,224 @@ func acilis() -> void:
 			poof(s.global_position + Vector3(0, 0.6, 0), Color.WHITE, 1.0)
 			s.visible = false
 	await wait(0.4)
+
+# ================================================================== OKULA İLK GİRİŞ: "Biraz önce..."
+## Oyuncu okula ilk kez girince oynar. Önce sepya renkli bir geri dönüş: Buz Profesörü
+## holde çay içen Müdür Bey'i, sonra 1-A'da ders anlatan Ayşe Öğretmen'i dondurur.
+## Sonra bugüne dönülür: holde buz kesmiş Müdür Bey oyuncuya "Mmmf!" der.
+
+const ALI_CFG := {"coat_color": Color("ff8a3d"), "hat_color": Color("3a8dde"), "scarf_color": Color("4cc37a"),
+	"mitten_color": Color("4cc37a"), "hair_color": Color("1d1d26"), "hat_type": "bere"}
+const UYKUCU_CFG := {"coat_color": Color("b06ae0"), "hat_color": Color("ffc93c"), "scarf_color": Color("e84a4a"),
+	"mitten_color": Color("e84a4a"), "hair_color": Color("8a5a3c"), "hat_type": "kulakli"}
+const OGRENCI_CFGS := [
+	{"coat_color": Color("4cc37a"), "hat_color": Color("ff6fae"), "scarf_color": Color.WHITE, "mitten_color": Color("ff6fae"), "hair_color": Color("3b2416"), "hat_type": "tavsan"},
+	{"coat_color": Color("ffc93c"), "hat_color": Color("e84a4a"), "scarf_color": Color("3a8dde"), "mitten_color": Color("3a8dde"), "hair_color": Color("6b3e26"), "hat_type": "bere"},
+]
+
+
+func okul() -> void:
+	var sc := game.school
+	var pl := game.player
+	var me := pl.model
+	var mudur := sc.principal
+	var ogretmen := sc.teacher
+
+	# --- Geri dönüş: okul donmadan önceki haline döner, oyuncu henüz burada değil
+	ui.set_black(1.0)
+	game.clear_fade()
+	sc.story_past(true)
+	pl.visible = false
+	ui.bars(true, 0.01)
+	ui.flashback(true, 0.01)
+	Sfx.play_music("music_menu")
+	cam(Vector3(1.7, 2.5, 11.6), Vector3(5.0, 1.45, 6.6), 0.0, 40)
+	game.cam_rig.cine_w = 1.0
+	ui.fade(0.0, 1.0)
+	caption("Biraz önce...", "Okulun içinde", 2.2)
+	await wait(2.8)
+
+	# --- 1) Holde Müdür Bey çayını yudumluyor
+	prop(mudur.model, "sip", 1.0, 0.5)
+	sfx("slurp")
+	await wait(0.9)
+	prop(mudur.model, "sip", 0.35, 0.4)
+	await say("mudur", "Hüüüp! Oh be... Kar Şenliği sabahı, tavşan kanı bir çay!")
+	# Buz Profesörü koridordan çıkıverir
+	var prof := snowman(PROF_CFG, Vector3(3.1, 0, 4.1), yaw_to(Vector3(3.1, 0, 4.1), mudur.global_position), 1.7)
+	prof.held_ball.material_override = B.mat(Color("8fe8ff"), 0.2, {"emit": 2.2})
+	poof(prof.global_position + Vector3(0, 1.4, 0), Color("cfc4ff"), 2.2)
+	sparkle(prof.global_position + Vector3(0, 2.0, 0), Color("9fe8ff"), 16)
+	prof.scale = Vector3.ONE * 0.2
+	prop(prof, "scale", Vector3.ONE * 1.7, 0.45, Tween.TRANS_BACK, Tween.EASE_OUT)
+	sfx("villain")
+	music("music_villain")
+	cam(Vector3(1.2, 3.0, 12.4), Vector3(4.0, 1.7, 5.4), 0.7, 50)
+	face(mudur.model, prof.global_position, 0.3)
+	await wait(0.9)
+	await say("profesor", "Günaydın Müdür Bey!")
+	await say("mudur", "Siz de kimsiniz? Veli toplantısı Cuma günü!")
+	await say("profesor", "Çayınız soğumasın... Size *BUZLU ÇAY* yapayım! Ha ha haa!")
+	quiet()
+	# Zap! Müdür Bey çayını yudumlarken buz kesilir
+	prof.arms_up = 1.0
+	prop(mudur.model, "sip", 1.0, 0.25)
+	await wait(0.5)
+	sfx("spell")
+	beam(prof.held_ball.global_position, mudur.global_position + Vector3(0, 1.6, 0), Color("7fe0ff"), 0.9, 0.18)
+	await wait(0.35)
+	mudur.freeze(not skipping)
+	sc.story_freeze_hall(1.4)
+	sfx("freeze")
+	sparkle(mudur.global_position + Vector3(0, 1.4, 0), Color("bff3ff"), 20)
+	shake(0.25)
+	await wait(1.0)
+	prof.arms_up = 0.0
+	sfx("mmf")
+	float_text(mudur.global_position + Vector3(0, 3.0, 0), "Mmmf!", Color("cfefff"), 56, 1.0)
+	await wait(1.2)
+
+	# --- 2) 1-A sınıfı: Ayşe Öğretmen ders anlatıyor
+	prof.visible = false
+	sfx("whoosh")
+	flash(Color("fff3d6"), 0.6, 0.35)
+	cam(Vector3(-5.6, 3.8, -3.8), Vector3(-5.0, 1.4, -13.5), 0.0, 50)
+	var ali := kid(ALI_CFG, Vector3(-4.3, 0, -10.3), 0.0)
+	var uykucu := kid(UYKUCU_CFG, Vector3(-8.7, 0, -10.3), 0.0)
+	var o1 := kid(OGRENCI_CFGS[0], Vector3(-8.7, 0, -7.7), 0.0)
+	var o2 := kid(OGRENCI_CFGS[1], Vector3(-2.0, 0, -7.7), 0.0)
+	var kids: Array[KidModel] = [ali, uykucu, o1, o2]
+	for k in kids:
+		k.crouch = 1.0
+		k.show_ball = false
+	ogretmen.model.rotation.y = yaw_to(ogretmen.global_position, Vector3(-4.2, 0, -15.8))
+	prop(ogretmen.model, "reach", 1.0, 0.3)
+	sfx("chalk")
+	# Uykucu öğrenci hiçbir şeyi duymuyor: Zzz...
+	for i in 4:
+		later(0.4 + i * 2.6, func():
+			if is_instance_valid(uykucu) and uykucu.crouch > 0.5:
+				float_text(uykucu.global_position + Vector3(0, 1.9, 0), "Zzz...", Color("d9e4ff"), 40, 1.6)
+				Sfx.play("snore", 0.05, -6.0))
+	await wait(1.1)
+	prop(ogretmen.model, "reach", 0.0, 0.3)
+	face(ogretmen.model, Vector3(-5.5, 0, -8.0), 0.3)
+	cam(Vector3(-5.2, 2.6, -8.6), Vector3(-4.6, 1.9, -15.0), 0.6, 50)
+	await wait(0.5)
+	await say("ogretmen", "Çocuklar! Kışın en güzel yanı nedir? Kim söyleyecek?")
+	# Ali parmak kaldırır (tahtanın önünden, çocukların yüzü görünür)
+	cam(Vector3(-3.4, 2.1, -13.2), Vector3(-5.0, 1.15, -9.4), 0.0, 50)
+	ali.raise = 1.0
+	await say("ali", "Öğretmenim! Öğretmenim! Ben! Ben! *KARTOPU!*")
+	quiet()
+	# Profesör kapıdan dalar
+	prof.global_position = Vector3(-6.5, 0, -2.2)
+	prof.rotation.y = PI * 0.0
+	prof.visible = true
+	poof(prof.global_position + Vector3(0, 1.2, 0), Color("cfc4ff"), 1.8)
+	sfx("door")
+	ali.raise = 0.0
+	cam(Vector3(-5.0, 2.7, -13.4), Vector3(-6.5, 1.7, -4.0), 0.4, 54)
+	walk(prof, prof, Vector3(-6.5, 0, -6.6), 3.2, false)
+	await wait(1.2)
+	for k in kids:
+		face(k, Vector3(-6.5, 0, -6.6), 0.25)
+	cam(Vector3(-4.0, 2.7, -12.8), Vector3(-6.5, 2.0, -6.6), 0.5, 52)
+	await wait(0.5)
+	await say("profesor", "Yanlış! Kışın en güzel yanı... *HİÇ BİTMEMESİ!* Ha ha haa!")
+	# Ayşe Öğretmen hiç korkmaz: kızar!
+	cam(Vector3(-4.8, 2.1, -9.4), Vector3(-2.9, 1.75, -14.0), 0.4, 40)
+	face(ogretmen.model, prof.global_position, 0.2)
+	ogretmen.model.raise = 1.0
+	await wait(0.35)
+	await say("ogretmen", "Parmak kaldırmadan söz alınmaz!", {"shake": true})
+	quiet()
+	# Koca Profesör utanır, iki kolunu birden kaldırır; çocuklar kıkırdar
+	cam(Vector3(-4.0, 2.7, -12.8), Vector3(-6.5, 2.0, -6.6), 0.35, 52)
+	await wait(0.4)
+	prof.arms_up = 0.75
+	float_text(prof.global_position + Vector3(0, 4.0, 0), "...", Color("e6e0ff"), 70, 1.0)
+	await wait(1.0)
+	sfx("giggle")
+	for k in [ali, o1, o2]:
+		k.cheer = 0.6
+	float_text(ali.global_position + Vector3(0, 1.9, 0), "Hihihi!", Color("fff3a0"), 44, 1.2)
+	float_text(o2.global_position + Vector3(0, 1.9, 0), "Kıkıkı!", Color("fff3a0"), 44, 1.2)
+	await wait(1.3)
+	for k in [ali, o1, o2]:
+		k.cheer = 0.0
+	cam(Vector3(-4.8, 2.1, -9.4), Vector3(-2.9, 1.75, -14.0), 0.35, 40)
+	ogretmen.model.raise = 0.0
+	await wait(0.3)
+	await say("ogretmen", "Hah şöyle! Evet, buyurun?")
+	cam(Vector3(-5.0, 3.2, -12.2), Vector3(-6.5, 2.7, -6.6), 0.3, 46)
+	await wait(0.2)
+	await say("profesor", "*BUZ SINAVI!*", {"shake": true, "hold": 0.9})
+	quiet()
+	# Zap! Öğretmen parmağı havadayken donar, sınıf buz tutar, çocuklar kaçar
+	cam(Vector3(-0.6, 3.8, -5.5), Vector3(-4.0, 1.8, -10.8), 0.4, 56)
+	ogretmen.model.raise = 1.0
+	prof.arms_up = 1.0
+	await wait(0.45)
+	sfx("spell")
+	beam(prof.held_ball.global_position, ogretmen.global_position + Vector3(0, 1.6, 0), Color("7fe0ff"), 0.9, 0.18)
+	await wait(0.35)
+	ogretmen.freeze(not skipping)
+	sc.story_freeze_room("1a", 1.6)
+	sfx("freeze")
+	sfx("thunder", 0.05, -6.0)
+	shake(0.4)
+	sparkle(ogretmen.global_position + Vector3(0, 1.4, 0), Color("bff3ff"), 20)
+	await wait(0.4)
+	sfx("whoosh")
+	float_text(ali.global_position + Vector3(0, 2.0, 0), "Kaçııın!", Color("ffd6a0"), 54, 1.2)
+	for k in [ali, o1, o2]:
+		k.crouch = 0.0
+		var side := -5.9 if k.global_position.x > -6.5 else -7.1
+		walk_path(k, k, [Vector3(side, 0, k.global_position.z), Vector3(-6.5, 0, -2.2), Vector3(-1.0, 0, -0.5)], 7.0)
+	await wait(0.9)
+	# Uykucu en son uyanır!
+	uykucu.crouch = 0.0
+	float_text(uykucu.global_position + Vector3(0, 2.0, 0), "Ha? Teneffüs mü?", Color("ffffff"), 44, 1.3)
+	await wait(1.2)
+	walk_path(uykucu, uykucu, [Vector3(-7.1, 0, -10.3), Vector3(-6.5, 0, -2.2), Vector3(-1.0, 0, -0.5)], 8.0)
+	await wait(0.8)
+	prof.arms_up = 0.0
+	# Profesör tahtaya kendi "dersini" yazar
+	cam(Vector3(-6.6, 2.6, -9.6), Vector3(-6.6, 2.3, -15.8), 0.6, 50)
+	await wait(0.6)
+	sfx("chalk")
+	sparkle(Vector3(-7.0, 2.3, -15.4), Color.WHITE, 14)
+	sc.board_label.text = SchoolInterior.BOARD_PROF
+	await wait(0.5)
+	sfx("chalk")
+	float_text(Vector3(-6.5, 3.6, -15.0), "Ha ha haa!", Color("d9ccff"), 70, 1.2)
+	await wait(1.6)
+	for k in kids:
+		k.visible = false
+	poof(prof.global_position + Vector3(0, 1.6, 0), Color("cfc4ff"), 2.4)
+	prof.visible = false
+
+	# --- 3) Bugün: oyuncu holde, buz kesmiş Müdür Bey'i bulur
+	sfx("whoosh")
+	flash(Color.WHITE, 0.85, 0.5)
+	ui.flashback(false, 0.3)
+	sc.story_past(false)
+	music("music_school")
+	pl.visible = true
+	pl.global_position = Vector3(2.2, 0, 8.4)
+	me.rotation.y = yaw_to(pl.global_position, Vector3(4.6, 0, 7.6))
+	cam(Vector3(3.3, 2.3, 13.3), Vector3(3.9, 1.5, 6.9), 0.0, 42)
+	await wait(0.9)
+	await say("sen", "Müdür Bey?! Siz donmuşsunuz!")
+	sfx("mmf")
+	for i in 4:
+		later(i * 0.35, func(): mudur.model.look_side(-1.0 if i % 2 == 0 else 1.0))
+	later(1.5, func(): mudur.model.look_side(0.0))
+	await say("mudur_buz", "Mmmf! Mmf mmmf mmmf!")
+	await say("", "(Tercümesi: Çayım buz kesti! Kurtar beni evladım!)")
+	me.cheer = 1.0
+	await say("sen", "Merak etmeyin! Sınıfları kurtarıp Profesör'ü yakalayacağım!")
+	me.cheer = 0.0
+	quiet()
+	await wait(0.3)

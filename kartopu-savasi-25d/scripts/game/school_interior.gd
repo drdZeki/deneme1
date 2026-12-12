@@ -61,6 +61,20 @@ var _xylo_i := 0
 var _spawning_group := false
 var _cocoa_light: MeshInstance3D
 var _steam: CPUParticles3D
+## Hikâye: Buz Profesörü'nün dondurduğu Müdür Bey (holde, çay içerken) ve Ayşe Öğretmen
+## (1-A'da, ona kızarken). 1-A kurtarılınca öğretmen, Profesör yenilince müdür buzdan çıkar.
+var principal: IceStatue
+var teacher: IceStatue
+var board_label: Label3D
+
+const BOARD_PROF := "KAR TATİLİ\nYOK!\n- Prof. Buz"
+const BOARD_CLASS := "KIŞ\nMEVSİMİ"
+const PRINCIPAL_CFG := {"coat_color": Color("5a6275"), "scarf_color": Color("f4f4f4"), "mitten_color": Color("ffd2b0"),
+	"hair_color": Color("9aa0a8"), "hair_style": "kel", "mustache": Color("6b6f78"), "tie": Color("c0392b"),
+	"hat_type": "yok", "pants_color": Color("3d4250"), "boot_color": Color("2a2a33")}
+const TEACHER_CFG := {"coat_color": Color("3fa7a0"), "scarf_color": Color("ffc93c"), "mitten_color": Color("ffd2b0"),
+	"hair_color": Color("6b3e26"), "hair_style": "topuz", "glasses": true, "hat_type": "yok",
+	"pants_color": Color("7b4f8f"), "boot_color": Color("5a3a2a")}
 
 
 ## Okula girmeden önce çağrılır: daha önce kurtarılan odalar ve zorluk seviyesi
@@ -204,6 +218,12 @@ func _apply_initial_progress() -> void:
 		if r.id in _cleared_init:
 			r.cleared = true
 			_set_room_thawed(r, true)
+	if not boss_beaten:
+		principal.freeze()
+	if not room_by_id("1a").cleared:
+		teacher.freeze()
+	else:
+		teacher.model.raise = 0.0
 	_update_shared_frost(true)
 	if _all_rooms_cleared():
 		_open_gym(true)
@@ -531,7 +551,7 @@ func _crystals(r: Dictionary, p: Vector3, n := 4) -> void:
 
 func _build_room_1a(r: Dictionary) -> void:
 	var zf := Z0 + T * 0.5
-	SchoolProps.blackboard(static_root, labels_root, -6.5, zf, "KAR TATİLİ\nYOK!\n- Prof. Buz")
+	board_label = SchoolProps.blackboard(static_root, labels_root, -6.5, zf, BOARD_PROF)
 	# Alfabe kartları: tek yazı (tek çizim çağrısı), kartlar harflerin altına hizalanır
 	var letters := ["A", "B", "C", "Ç", "D", "E", "F", "G"]
 	var txt := "  ".join(letters)
@@ -586,6 +606,7 @@ func _build_room_1a(r: Dictionary) -> void:
 	_crystals(r, Vector3(-9.8, 0, -14.6), 3)
 	SchoolProps.snow_tub(static_root, Vector3(-0.9, 0, -4.0))
 	snow_piles.append(Vector3(-0.9, 0, -4.0))
+	_build_teacher()
 	r.spawns = [Vector3(-12.2, 0, -12.5), Vector3(-0.8, 0, -12.5), Vector3(-9.85, 0, -9.4), Vector3(-3.15, 0, -9.4),
 		Vector3(-12.2, 0, -6.85), Vector3(-0.8, 0, -6.85), Vector3(-6.5, 0, -11.6), Vector3(-9.85, 0, -12.4)]
 
@@ -887,6 +908,7 @@ func _build_hall(_r: Dictionary) -> void:
 	el.modulate = Color(1.4, 1.4, 1.4)
 	SchoolProps.snow_tub(static_root, Vector3(0.35, 0, 13.0))
 	snow_piles.append(Vector3(0.35, 0, 13.0))
+	_build_principal()
 
 # ================================================================== koridor
 
@@ -1088,7 +1110,7 @@ func _process(delta: float) -> void:
 
 
 func _update_guide(delta: float) -> void:
-	var g: Variant = goal_point()
+	var g: Variant = goal_point() if game.state != "cutscene" else null
 	_guide.visible = g != null
 	if g == null:
 		return
@@ -1226,6 +1248,8 @@ func _clear_room(r: Dictionary) -> void:
 	if r.id == "spor":
 		_school_saved(center)
 		return
+	if r.id == "1a":
+		teacher.thaw()
 	var bonus := 6 + _level * 2
 	game.stars_run += bonus
 	game.hud.stars_changed()
@@ -1262,6 +1286,7 @@ func _open_gym(instant: bool) -> void:
 
 func _school_saved(center: Vector3) -> void:
 	boss_beaten = true
+	principal.thaw()
 	_update_shared_frost(false)
 	game.fx.confetti(game.player.global_position + Vector3(0, 1.0, 0), 140)
 	game.on_school_saved(center)
@@ -1573,3 +1598,132 @@ func _ring_bell(p: SchoolProp) -> void:
 	Sfx.play("bell")
 	game.fx.float_text(p.global_position + Vector3(0, 2.4, 0), "DIRIIIN!", Color("fff3a0"), 60)
 	_pop_stars(p.global_position + Vector3(0, 1.2, 0.6), 1)
+
+# ================================================================== hikâye: Müdür Bey ve Ayşe Öğretmen
+
+## Ayşe Öğretmen: tahtanın sağında, sınıfa dönük; elinde tebeşir. Donukken parmağı havada (kızıyor!)
+func _build_teacher() -> void:
+	var pos := Vector3(-2.9, 0, -14.2)
+	teacher = IceStatue.new().setup(game, TEACHER_CFG, pos, Cutscene.yaw_to(pos, Vector3(-4.8, 0, -8.0)))
+	dynamic_root.add_child(teacher)
+	B.add(teacher.model.arm_r, B.cyl_mesh(0.02, 0.02, 0.13, 6), B.mat(Color("fbfbf4"), 0.9), Vector3(0, -0.53, -0.07), Vector3(90, 0, 0))
+	teacher.model.raise = 1.0
+	teacher.line_color = Color("bfffe8")
+	teacher.thaw_lines = ["...söz alınmaz! Aaa, buzlar erimiş!", "Aferin çocuklar! Hepinize 100 puan!"]
+	teacher.set_greeting(["Koridorda koşmak yok... ama kartopu serbest!"])
+	teacher.rest_pose = {"raise": 0.0}
+
+
+## Müdür Bey: holde, çay sehpasının yanında; ince belli bardaktan çay yudumlarken donmuş
+func _build_principal() -> void:
+	SchoolProps.tea_table(static_root, Vector3(6.25, 0, 6.0))
+	B.solid_cyl(collider_root, 0.45, 1.0, Vector3(6.25, 0, 6.0))
+	var pos := Vector3(5.0, 0, 6.6)
+	principal = IceStatue.new().setup(game, PRINCIPAL_CFG, pos, Cutscene.yaw_to(pos, Vector3(2.4, 0, 10.6)))
+	dynamic_root.add_child(principal)
+	principal.model.sip = 1.0
+	var glass := SchoolProps.tea_glass(principal.model.arm_r, Vector3(0, -0.56, -0.08), 1.1)
+	principal.held = glass
+	# Çayın buharı (donunca durur) ve buz kesmiş buhar kıvrımı (donukken görünür)
+	var steam := CPUParticles3D.new()
+	steam.amount = 10
+	steam.lifetime = 1.4
+	steam.local_coords = false
+	steam.direction = Vector3.UP
+	steam.spread = 12.0
+	steam.gravity = Vector3(0, 0.35, 0)
+	steam.initial_velocity_min = 0.15
+	steam.initial_velocity_max = 0.3
+	steam.scale_amount_min = 0.25
+	steam.scale_amount_max = 0.45
+	var q := QuadMesh.new()
+	q.size = Vector2(0.14, 0.14)
+	var sm := StandardMaterial3D.new()
+	sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	sm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	sm.albedo_color = Color(1, 1, 1, 0.45)
+	q.material = sm
+	steam.mesh = q
+	steam.position = Vector3(0, 0.16, 0)
+	glass.add_child(steam)
+	var curl := Node3D.new()
+	curl.position = Vector3(0, 0.16, 0)
+	glass.add_child(curl)
+	var ice := B.mat(Color("d8f4ff"), 0.1, {"alpha": 0.75, "emit": 0.5, "spec": 1.0})
+	for i in 6:
+		var a := i * 1.3
+		B.add(curl, B.sphere_mesh(0.035 - i * 0.003, 8), ice, Vector3(cos(a) * 0.04, i * 0.045, sin(a) * 0.04), Vector3.ZERO, Vector3.ONE, false)
+	principal.warm_fx = [steam]
+	principal.cold_fx = [curl]
+	principal.thaw_lines = ["Brrr! Çayım buz kesmiş!", "Aferin evladım! Okulumuzu kurtardın!"]
+	principal.set_greeting(["Bir çay içer misin? Kakao mu? Peki peki!"])
+	principal.rest_pose = {"sip": 0.35}
+	principal.idle_sip = true
+
+
+## Hikâye ("Biraz önce..."): hol ve 1-A donmadan önceki haline döner; on=false ile bugüne döner.
+func story_past(on: bool) -> void:
+	var r := room_by_id("1a")
+	if on:
+		for m in [_corridor_mat, _hall_mat]:
+			(m as ShaderMaterial).set_shader_parameter("frost", 0.0)
+		_room_look(r, false, 0.0)
+		principal.unfreeze_quiet()
+		teacher.unfreeze_quiet()
+		teacher.model.raise = 0.0
+		principal.model.sip = 0.35
+		board_label.text = BOARD_CLASS
+	else:
+		_update_shared_frost(true)
+		_room_look(r, not r.cleared, 0.0)
+		principal.model.sip = 1.0
+		if not boss_beaten:
+			principal.freeze()
+		if not r.cleared:
+			teacher.model.raise = 1.0
+			teacher.freeze()
+		board_label.text = BOARD_PROF
+
+
+## Hikâye: hol ve koridor buz tutar
+func story_freeze_hall(dur: float) -> void:
+	var target := 0.75 * (1.0 - float(cleared_count()) / FIGHT_ROOMS.size())
+	for m in [_corridor_mat, _hall_mat]:
+		var sm: ShaderMaterial = m
+		create_tween().tween_method(func(v: float): sm.set_shader_parameter("frost", v), 0.0, target, dur)
+
+
+## Hikâye: bir sınıf buz tutar (zemin, sarkıtlar, pencereler; ışıklar söner)
+func story_freeze_room(id: String, dur: float) -> void:
+	_room_look(room_by_id(id), true, dur)
+
+
+## Odanın donmuş ya da erimiş görünümüne geçer (dur > 0 ise yumuşakça)
+func _room_look(r: Dictionary, frozen: bool, dur: float) -> void:
+	var m: ShaderMaterial = r.mat
+	var fm: StandardMaterial3D = r.frost_mat
+	var lm: StandardMaterial3D = r.lamp_mat
+	var fn: Node3D = r.frost_node
+	var frost := 1.0 if frozen else 0.0
+	var emit := Color("6f9ccf") if frozen else Color("ffd27a")
+	var energy := 0.25 if frozen else 2.4
+	var albedo := Color("9fb6d6") if frozen else Color("fff1c4")
+	var alpha := 0.9 if frozen else 0.0
+	if dur <= 0.0:
+		m.set_shader_parameter("frost", frost)
+		fm.albedo_color.a = alpha
+		fn.visible = frozen
+		lm.emission = emit
+		lm.emission_energy_multiplier = energy
+		lm.albedo_color = albedo
+		return
+	fn.visible = true
+	var from: float = m.get_shader_parameter("frost")
+	var tw := create_tween().set_parallel(true)
+	tw.tween_method(func(v: float): m.set_shader_parameter("frost", v), from, frost, dur).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(fm, "albedo_color:a", alpha, dur)
+	tw.tween_property(lm, "emission", emit, dur * 0.6)
+	tw.tween_property(lm, "emission_energy_multiplier", energy, dur * 0.6)
+	tw.tween_property(lm, "albedo_color", albedo, dur * 0.6)
+	tw.chain().tween_callback(func(): fn.visible = frozen)

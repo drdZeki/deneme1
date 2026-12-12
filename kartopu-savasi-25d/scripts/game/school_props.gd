@@ -66,7 +66,7 @@ static func teacher_desk(root: Node3D, p: Vector3) -> void:
 
 
 ## Kara tahta: tebeşir yazısı ve kardan adam çizimi (Buz Profesörü'nün işi!)
-static func blackboard(root: Node3D, labels_root: Node3D, cx: float, z_face: float, text: String) -> void:
+static func blackboard(root: Node3D, labels_root: Node3D, cx: float, z_face: float, text: String) -> Label3D:
 	var y := 2.15
 	B.box(root, Vector3(5.8, 2.3, 0.1), Vector3(cx, y, z_face + 0.05), WOOD_D)
 	B.add(root, B.box_mesh(Vector3(5.5, 2.0, 0.04)), B.mat(Color("2f5d4a"), 0.95), Vector3(cx, y, z_face + 0.12))
@@ -85,6 +85,7 @@ static func blackboard(root: Node3D, labels_root: Node3D, cx: float, z_face: flo
 	l.width = 380
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.shaded = false
+	return l
 
 
 ## Kuzey duvarındaki büyük pencere: dışarıda kar ve çam ağaçları görünür.
@@ -247,6 +248,47 @@ static func round_table(root: Node3D, p: Vector3) -> void:
 	B.add(n, B.sphere_mesh(0.08, 8), B.mat(Color("fff0b0"), 0.4, {"emit": 2.0}), Vector3(-0.4, 1.1, -0.2), Vector3.ZERO, Vector3.ONE, false)
 	B.add(n, B.box_mesh(Vector3(0.28, 0.02, 0.36)), B.mat(WHITE), Vector3(0.2, 0.77, 0.1), Vector3(0, 0, 8), Vector3.ONE, false)
 	B.add(n, B.box_mesh(Vector3(0.28, 0.02, 0.36)), B.mat(Color("fff7e0")), Vector3(0.47, 0.77, 0.1), Vector3(0, 0, -8), Vector3.ONE, false)
+
+
+## Müdür Bey'in çay sehpası: çift katlı çaydanlık, şekerlik, ince belli bardaklar
+static func tea_table(root: Node3D, p: Vector3) -> void:
+	var n := pivot(root, p)
+	B.add(n, B.cyl_mesh(0.42, 0.42, 0.05, 18), B.mat(WOOD), Vector3(0, 0.72, 0))
+	B.add(n, B.cyl_mesh(0.05, 0.06, 0.7, 8), B.mat(WOOD_D), Vector3(0, 0.36, 0))
+	B.add(n, B.cyl_mesh(0.24, 0.28, 0.04, 12), B.mat(WOOD_D), Vector3(0, 0.02, 0))
+	# Dantel örtü
+	B.add(n, B.cyl_mesh(0.3, 0.3, 0.01, 16), B.mat(WHITE), Vector3(0, 0.75, 0), Vector3.ZERO, Vector3.ONE, false)
+	# Çaydanlık: altta kaynayan büyük demlik, üstte küçük porselen demlik
+	var silver := B.mat(Color("c9ced8"), 0.25, {"metal": 0.8})
+	var tp := Vector3(-0.08, 0.76, -0.02)
+	B.add(n, B.cyl_mesh(0.13, 0.16, 0.2, 14), silver, tp + Vector3(0, 0.1, 0))
+	B.add(n, B.cyl_mesh(0.025, 0.03, 0.14, 6), silver, tp + Vector3(0.17, 0.13, 0), Vector3(0, 0, -55))
+	B.add(n, B.torus_mesh(0.06, 0.08, 12, 4), silver, tp + Vector3(-0.15, 0.14, 0), Vector3(90, 0, 0))
+	B.add(n, B.cyl_mesh(0.09, 0.1, 0.13, 14), B.mat(WHITE, 0.4), tp + Vector3(0, 0.27, 0))
+	B.add(n, B.cyl_mesh(0.092, 0.092, 0.03, 14), B.mat(Color("e84a4a"), 0.4), tp + Vector3(0, 0.27, 0))
+	B.add(n, B.sphere_mesh(0.045, 8), B.mat(WHITE, 0.4), tp + Vector3(0, 0.37, 0))
+	B.add(n, B.cyl_mesh(0.015, 0.02, 0.1, 6), B.mat(WHITE, 0.4), tp + Vector3(0.11, 0.29, 0), Vector3(0, 0, -50))
+	# Şekerlik ve dolu bir bardak
+	B.add(n, B.cyl_mesh(0.07, 0.06, 0.07, 10), B.mat(Color("3a8dde"), 0.4), Vector3(0.2, 0.79, 0.15))
+	for i in 3:
+		B.add(n, B.box_mesh(Vector3(0.035, 0.035, 0.035)), B.mat(Color.WHITE), Vector3(0.18 + i * 0.03, 0.835, 0.14 + (i % 2) * 0.02), Vector3.ZERO, Vector3.ONE, false)
+	tea_glass(n, Vector3(0.18, 0.755, -0.16))
+
+
+## İnce belli çay bardağı (tabağıyla); içinde tavşan kanı çay
+static func tea_glass(parent: Node3D, p: Vector3, scl := 1.0) -> Node3D:
+	var g := Node3D.new()
+	g.position = p
+	g.scale = Vector3.ONE * scl
+	parent.add_child(g)
+	B.add(g, B.cyl_mesh(0.075, 0.075, 0.012, 14), B.mat(WHITE, 0.4), Vector3(0, 0.006, 0), Vector3.ZERO, Vector3.ONE, false)
+	var glass := B.mat(Color(0.9, 0.95, 1.0, 0.35), 0.05, {"alpha": 0.35, "spec": 1.0})
+	var tea := B.mat(Color("b0381c"), 0.2, {"alpha": 0.85})
+	B.add(g, B.cyl_mesh(0.028, 0.04, 0.06, 12), tea, Vector3(0, 0.042, 0), Vector3.ZERO, Vector3.ONE, false)
+	B.add(g, B.cyl_mesh(0.042, 0.028, 0.05, 12), tea, Vector3(0, 0.097, 0), Vector3.ZERO, Vector3.ONE, false)
+	B.add(g, B.cyl_mesh(0.032, 0.045, 0.065, 12), glass, Vector3(0, 0.044, 0), Vector3.ZERO, Vector3.ONE, false)
+	B.add(g, B.cyl_mesh(0.05, 0.032, 0.07, 12), glass, Vector3(0, 0.11, 0), Vector3.ZERO, Vector3.ONE, false)
+	return g
 
 
 static func beanbag(root: Node3D, p: Vector3, col: Color) -> void:

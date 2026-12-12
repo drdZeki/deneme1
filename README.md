@@ -42,8 +42,32 @@ Oyundaki **KARDAN DOST** güçlendirmesi aslında Pamuk'tur.
 | ![Kardan adamımız bitti!](docs/kartopu-25d/hikaye-cocuklar.jpg) | ![Buz Profesörü çatıda](docs/kartopu-25d/hikaye-profesor.jpg) |
 | ![Kapı buzla kilitlendi](docs/kartopu-25d/hikaye-buz-kapi.jpg) | ![Pamuk canlandı](docs/kartopu-25d/hikaye-pamuk.jpg) |
 
-- Açılış sahnesi **ilk oyunda bir kez** kendiliğinden oynar. Yeniden izlemek için:
-  **Ayarlar → HİKÂYEYİ YENİDEN İZLE**.
+### 🏫 Okula ilk giriş: "Biraz önce..."
+Zil çalıp okula ilk kez girince sepya renkli (eski fotoğraf gibi) bir geri dönüş oynar:
+- **Müdür Bey** holde, çay sehpasının yanında ince belli bardaktan çayını höpürdetir: *"Hüüüp!"*
+  Buz Profesörü çıkagelir. Müdür Bey ona *"Veli toplantısı Cuma günü!"* der, Profesör de onu
+  **çayını yudumlarken** dondurur: *"Size BUZLU ÇAY yapayım!"*
+- **1-A sınıfında Ayşe Öğretmen** sorar: *"Kışın en güzel yanı nedir?"* Ali parmak kaldırır,
+  uykucu öğrenci horlar. Profesör içeri dalıp *"HİÇ BİTMEMESİ!"* diye bağırınca öğretmen ona
+  kızar: *"Parmak kaldırmadan söz alınmaz!"* Koca Profesör utanıp kollarını kaldırır, çocuklar
+  kıkırdar... sonra *"BUZ SINAVI!"* der ve öğretmeni **parmağı havadayken** dondurur. Sınıf buz
+  tutar, çocuklar kaçar, tahtaya "KAR TATİLİ YOK!" yazılır.
+- Bugüne dönülür: buz kesmiş Müdür Bey oyuncuya *"Mmmf! Mmf mmmf!"* der.
+  (Tercümesi: *"Çayım buz kesti! Kurtar beni evladım!"*)
+
+| | |
+|---|---|
+| ![Müdür Bey'e buzlu çay](docs/kartopu-25d/okul-hikaye-cay.jpg) | ![Parmak kaldırmadan söz alınmaz!](docs/kartopu-25d/okul-hikaye-ogretmen.jpg) |
+| ![Buz sınavı!](docs/kartopu-25d/okul-hikaye-donma.jpg) | ![Mmmf!](docs/kartopu-25d/okul-hikaye-mmmf.jpg) |
+
+Donmuş Müdür Bey ve Ayşe Öğretmen oyunda **buz heykeli** olarak durur. **1-A kurtarılınca**
+öğretmen buzdan çıkar ve yarım kalan cümlesini bitirir (*"...söz alınmaz! Aaa, buzlar erimiş!
+Aferin, hepinize 100 puan!"*). **Buz Profesörü yenilince** Müdür Bey çözülür ve çayını yudumlamaya
+devam eder. Kurtardığın yetişkinler yanlarına gelince sana döner ve konuşur.
+
+### Sahneler hakkında
+- Her sahne **bir kez** kendiliğinden oynar. Yeniden izlemek için **Ayarlar → HİKÂYEYİ YENİDEN
+  İZLE**: açılış hemen, okul sahnesi okula ilk girişte yeniden oynar.
 - Sahne oyunun kendi 3D dünyasında, oyunun karakterleriyle oynar. Kamera kayar, gökyüzü kararır,
   büyü ışınları ve dalgaları çıkar.
 - Konuşmalar altta, konuşanın **kodla çizilmiş portresi** ve renkli adıyla yazılır. Yazı harf harf
@@ -171,6 +195,7 @@ kartopu-savasi-25d/
   scripts/ui/               ana menü, gardırop, arayüz, dokunmatik kontroller, mola/oyun sonu
   scripts/game/game_map.gd  haritaların ortak temeli (bahçe ve okulun içi), bölge/kapı yol bulma
   scripts/game/school_*.gd  okulun içi, sınıf eşyaları, vurulabilir eşyalar
+  scripts/game/ice_statue.gd buz heykeli: donmuş Müdür Bey / Ayşe Öğretmen (kurtarılınca konuşur)
   scripts/story/            hikâye sahneleri: story.gd (senaryo), cutscene.gd (sahne oynatıcı:
                             kamera, yürüme, konuşma, ışık, efekt, ATLA), story_ui.gd (konuşma
                             kutusu, sinema bantları), portraits.gd (kodla çizilen portreler)
@@ -185,7 +210,8 @@ kartopu-savasi-25d/
   Statik bahçe ve okul malzemeye göre birleştirilerek (mesh batching) telefonda az çizim çağrısıyla
   çizilir; yalnız rengi farklı malzemeler köşe rengine (vertex color) yazılıp tek malzemede toplanır
   (okulun içinde ~650 → ~75 statik çizim).
-- **Tüm sesler ve dört müzik parçası** (menü, bahçe, okulun içi, Buz Profesörü'nün sinsi ezgisi)
+- **Tüm sesler** (çay höpürdetme, tebeşir gıcırtısı, kıkırdama, horlama, buz içinden "mmmf" dahil)
+  **ve dört müzik parçası** (menü, bahçe, okulun içi, Buz Profesörü'nün sinsi ezgisi)
   `tools/gen_audio.py` ile numpy kullanılarak sentezlendi (`python3 tools/gen_audio.py story`
   yalnız hikâye seslerini üretir).
 - Mobil için GL Compatibility oluşturucu, yatay ekran, çoklu dokunma, telefon titreşimi,
@@ -194,7 +220,8 @@ kartopu-savasi-25d/
   `--wave=5`, `--nosave`, `--shots=2:/yol/a.png`, `--inside` (okulun içinden başla),
   `--rooms=1a,muzik` (kurtarılmış sınıflar), `--dooropen`, `--census` (çizim analizi),
   `--intro` / `--nointro` (açılış sahnesini her zaman / hiç oynatma), `--skipat=6` (sahneyi
-  6. saniyede atla), `--tapevery=1.5` (konuşmaları dokunarak hızlandır).
+  6. saniyede atla), `--tapevery=1.5` (konuşmaları dokunarak hızlandır); okul sahnesini doğrudan
+  izlemek için `--inside --intro`.
 
 ---
 

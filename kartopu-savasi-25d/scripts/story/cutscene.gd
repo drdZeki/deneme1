@@ -265,6 +265,12 @@ func walk(body: Node3D, model: Node3D, to: Vector3, speed := 3.0, wait_done := t
 		await wait(t)
 
 
+## Birkaç noktadan geçerek yürür (await edilmezse arka planda yürür)
+func walk_path(body: Node3D, model: Node3D, pts: Array, speed := 3.0) -> void:
+	for p in pts:
+		await walk(body, model, p, speed, true)
+
+
 ## Kardan adam karın içinden yükselerek belirir
 func rise(sm: SnowmanModel, dur := 0.7) -> void:
 	sm.visible = true

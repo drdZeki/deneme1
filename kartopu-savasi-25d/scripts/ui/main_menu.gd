@@ -479,10 +479,11 @@ func _show_settings() -> void:
 		Gfx.set_overlay(not GameState.perf_overlay)
 		perf_txt.call())
 	grid.add_child(perf)
-	# Açılış sahnesini yeniden izle: sahne "izlenmedi" sayılır ve oyun hemen başlar
+	# Hikâyeyi yeniden izle: bütün sahneler "izlenmedi" sayılır (açılış hemen, okul sahnesi
+	# okula ilk girişte yeniden oynar) ve oyun başlar
 	var story := UiKit.button("HİKÂYEYİ YENİDEN İZLE", Color("ff6fae"), 30, 694)
 	story.pressed.connect(func():
-		GameState.story_seen.erase("acilis")
+		GameState.story_seen.clear()
 		GameState.save_data()
 		play_pressed.emit())
 	v.add_child(story)

@@ -15,6 +15,12 @@ var mitten_color := Color("ffc93c")
 var boot_color := Color("6b4433")
 var hat_type := "bere"
 var angry := false
+## Yetişkinler (hikâye: Müdür Bey, Ayşe Öğretmen): saç biçimi, gözlük, bıyık, kravat
+var hair_style := "normal"  # normal, kel, topuz
+var glasses := false
+var mustache := Color(0, 0, 0, 0)
+var tie := Color(0, 0, 0, 0)
+var adult := false
 
 var rig: Node3D
 var torso: Node3D
@@ -35,6 +41,9 @@ var charge := 0.0
 var cheer := 0.0
 ## Sağ kolu öne uzatma (hikâye sahneleri: kardan adama havuç takmak gibi)
 var reach := 0.0
+## Sağ eli ağza götürme (çay yudumlama), sağ kolu havaya kaldırma (parmak kaldırma / kızma)
+var sip := 0.0
+var raise := 0.0
 var show_ball := true
 
 var _meshes: Array[MeshInstance3D] = []
@@ -121,7 +130,19 @@ func _build() -> void:
 	head.position.y = 1.0
 	torso.add_child(head)
 	_m(head, B.sphere_mesh(0.36, 20), skin_color, Vector3.ZERO, Vector3.ZERO, Vector3(1.05, 1.0, 1.0))
-	_m(head, B.sphere_mesh(0.37, 16), hair_color, Vector3(0, 0.08, 0.12), Vector3.ZERO, Vector3(1.0, 1.0, 0.95))
+	match hair_style:
+		"kel":
+			# Tepesi parlayan kel kafa: saç yalnız arkada ve yanlarda
+			_m(head, B.sphere_mesh(0.3, 14), hair_color, Vector3(0, -0.06, 0.17), Vector3.ZERO, Vector3(1.15, 0.75, 0.75))
+			for side in [-1, 1]:
+				_m(head, B.sphere_mesh(0.12, 10), hair_color, Vector3(0.31 * side, -0.02, 0.06), Vector3.ZERO, Vector3(0.6, 1.0, 1.0))
+			B.add(head, B.sphere_mesh(0.07, 8), B.mat(Color.WHITE, 0.3, {"unshaded": true, "alpha": 0.55}), Vector3(-0.1, 0.3, -0.12), Vector3.ZERO, Vector3(1.4, 0.5, 1.0), false)
+		"topuz":
+			_m(head, B.sphere_mesh(0.37, 16), hair_color, Vector3(0, 0.08, 0.12), Vector3.ZERO, Vector3(1.0, 1.0, 0.95))
+			_m(head, B.sphere_mesh(0.17, 12), hair_color, Vector3(0, 0.38, 0.2))
+			_m(head, B.torus_mesh(0.1, 0.16, 14, 6), hair_color.lightened(0.15), Vector3(0, 0.3, 0.18), Vector3(-30, 0, 0))
+		_:
+			_m(head, B.sphere_mesh(0.37, 16), hair_color, Vector3(0, 0.08, 0.12), Vector3.ZERO, Vector3(1.0, 1.0, 0.95))
 	for side in [-1, 1]:
 		_m(head, B.sphere_mesh(0.08, 8), skin_color, Vector3(0.36 * side, -0.02, 0.03), Vector3.ZERO, Vector3(0.6, 1, 1))
 	# Gözler (parlak benekli)
@@ -147,6 +168,20 @@ func _build() -> void:
 		_m(head, B.sphere_mesh(0.07, 12, true), Color("7a2e2e"), Vector3(0, -0.12, -0.325), Vector3(180, 0, 0), Vector3(1.15, 0.85, 0.45), {"rim": 0.0})
 		_m(head, B.sphere_mesh(0.035, 8), Color("ff7f8f"), Vector3(0, -0.165, -0.335), Vector3.ZERO, Vector3(1.2, 0.6, 0.5), {"rim": 0.0})
 	_build_hat()
+	if glasses:
+		var frame := Color("2a2a33")
+		for side in [-1, 1]:
+			_m(head, B.torus_mesh(0.075, 0.1, 16, 4), frame, Vector3(0.13 * side, 0.04, -0.34), Vector3(90, 0, 0))
+			B.add(head, B.cyl_mesh(0.08, 0.08, 0.01, 12), B.mat(Color("dff4ff"), 0.05, {"alpha": 0.3, "spec": 1.0}), Vector3(0.13 * side, 0.04, -0.345), Vector3(90, 0, 0), Vector3.ONE, false)
+		_m(head, B.box_mesh(Vector3(0.07, 0.02, 0.02)), frame, Vector3(0, 0.06, -0.35))
+	if mustache.a > 0.0:
+		for side in [-1, 1]:
+			_m(head, B.sphere_mesh(0.08, 10), mustache, Vector3(0.08 * side, -0.08, -0.34), Vector3(0, 0, -20 * side), Vector3(1.5, 0.6, 0.6))
+	if tie.a > 0.0:
+		_m(torso, B.box_mesh(Vector3(0.11, 0.42, 0.03)), tie, Vector3(0, 0.42, -0.29), Vector3(-6, 0, 0))
+		_m(torso, B.sphere_mesh(0.06, 8), tie.darkened(0.2), Vector3(0, 0.66, -0.29), Vector3.ZERO, Vector3(1, 0.8, 0.6))
+	if adult:
+		head.scale = Vector3.ONE * 0.86
 
 	# Atkı
 	_m(torso, B.torus_mesh(0.16, 0.31, 18, 8), scarf_color, Vector3(0, 0.76, 0), Vector3.ZERO, Vector3(1, 1.35, 0.95))
@@ -156,6 +191,8 @@ func _build() -> void:
 	_m(scarf_tail, B.box_mesh(Vector3(0.15, 0.42, 0.06)), scarf_color, Vector3(0, -0.2, 0))
 	_m(scarf_tail, B.box_mesh(Vector3(0.16, 0.05, 0.065)), Color.WHITE, Vector3(0, -0.12, 0))
 	_m(scarf_tail, B.box_mesh(Vector3(0.16, 0.05, 0.065)), Color.WHITE, Vector3(0, -0.28, 0))
+	# Yetişkinlerde atkı ucu yok: boyundaki halka gömlek yakası gibi görünür
+	scarf_tail.visible = not adult
 
 
 func _build_hat() -> void:
@@ -219,6 +256,8 @@ func _build_hat() -> void:
 				_meshes.append(B.rod(hp, b, m, 0.07, Color("f3ead7")))
 				var cone := _m(hp, B.cyl_mesh(0.0, 0.07, 0.26, 10), Color("f3ead7"), (m + tip) * 0.5)
 				cone.basis = B._basis_y_to((tip - m).normalized())
+		"yok":
+			pass
 		"tac":
 			var gold := Color("ffcf3f")
 			_m(hp, B.cyl_mesh(0.26, 0.25, 0.2, 18), gold, Vector3(0, 0.38, 0), Vector3.ZERO, Vector3.ONE, {"metal": 0.6})
@@ -250,6 +289,26 @@ func set_flash(on: bool) -> void:
 	for mi in _meshes:
 		if is_instance_valid(mi):
 			mi.material_overlay = _flash_mat if on else null
+
+## Buz kesilir: hareket durur, her yer buzlu-mavi parlar (hikâye: donmuş Müdür ve Öğretmen)
+var frozen := false
+static var _ice_mat: StandardMaterial3D
+
+
+func set_frozen(on: bool) -> void:
+	frozen = on
+	set_process(not on)
+	if _ice_mat == null:
+		_ice_mat = B.mat(Color(0.62, 0.86, 1.0, 0.55), 0.1, {"alpha": 0.55, "emit": 0.25, "spec": 1.0})
+	for mi in _meshes:
+		if is_instance_valid(mi):
+			mi.material_overlay = _ice_mat if on else null
+
+
+## Gözleri sağa sola kaydırır (-1..1): buz içinden bakan donmuş biri için komik bakış
+func look_side(k: float) -> void:
+	for i in eyes.size():
+		eyes[i].position.x = (0.13 if i == 1 else -0.13) + k * 0.06
 
 # ------------------------------------------------------------------ animasyon
 
@@ -294,6 +353,10 @@ func _process(delta: float) -> void:
 		ra = lerpf(ra, -2.5, charge)
 	if reach > 0.01:
 		ra = lerpf(ra, 2.0, reach)
+	if sip > 0.01:
+		ra = lerpf(ra, 2.75, sip)
+	if raise > 0.01:
+		ra = lerpf(ra, -2.95 + sin(_t * 9.0) * 0.12, raise)
 	if _throw_t < 1.0:
 		_throw_t += delta / 0.3
 		var k := clampf(_throw_t, 0.0, 1.0)

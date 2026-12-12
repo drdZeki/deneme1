@@ -533,6 +533,23 @@ func _wants_intro() -> bool:
 	return a.has("intro") or not GameState.story_was_seen("acilis")
 
 
+## Okul sahnesi gibi sonraki sahneler: ilk kez bir kere oynar (--intro: her zaman, --nointro: hiç).
+## Anında girişlerde (test: --inside) yalnız --intro ile oynar.
+func _wants_story(id: String, instant := false) -> bool:
+	var a := GameState.args
+	if GameState.bot or a.has("nointro"):
+		return false
+	if instant:
+		return a.has("intro")
+	return a.has("intro") or not GameState.story_was_seen(id)
+
+
+## "Okula giriliyor..." karartmasını hemen kaldırır (hikâye sahnesi kendi karartmasıyla açılır)
+func clear_fade() -> void:
+	_fade.modulate.a = 0.0
+	_fade.visible = false
+
+
 ## Bir hikâye sahnesini oynatır; bitince (ya da atlanınca) oyun kaldığı yerden sürer.
 func play_story(id: String) -> void:
 	state = "cutscene"
@@ -557,6 +574,8 @@ func play_story(id: String) -> void:
 		"acilis":
 			state = "intro"
 			_state_t = 0.5
+		"okul":
+			state = "school"
 
 # ================================================================== okul macerası
 
@@ -636,7 +655,10 @@ func enter_school(instant := false) -> void:
 	wave_killed = 0
 	player.set_physics_process(true)
 	state = "school"
-	if not instant:
+	# Hikâye: okula ilk girişte "Biraz önce..." sahnesi (Müdür Bey ve Ayşe Öğretmen donar)
+	if school_cleared.is_empty() and school_level == 0 and _wants_story("okul", instant):
+		await play_story("okul")
+	elif not instant:
 		await _fade_to(0.0, "")
 	if school_cleared.is_empty():
 		hud.banner("OKULA HOŞ GELDİN!", "Buz Profesörü sınıfları dondurmuş!", Color("9fe8ff"), 2.4)
