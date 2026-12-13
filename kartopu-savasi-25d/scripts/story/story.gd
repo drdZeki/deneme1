@@ -41,10 +41,12 @@ const WAKERS := [
 const BOOK := [
 	{"id": "acilis", "title": "Kar Şenliği Sabahı", "desc": "Pamuk doğuyor, okul donuyor!",
 		"who": "pamuk", "color": Color("35b46a"), "hint": "İlk oyunda açılır"},
-	{"id": "kar_krali", "title": "Kar Kralı Geliyor!", "desc": "Uzuuun unvan listesi: KISA\u00a0KES!",
-		"who": "kral", "color": Color("8e2de2"), "hint": "5. teneffüste açılır"},
 	{"id": "okul", "title": "Biraz Önce...", "desc": "Buzlu çay ve buz sınavı",
 		"who": "mudur", "color": Color("8a5a3c"), "hint": "Okula ilk girişte açılır"},
+	{"id": "kar_krali", "title": "Kar Kralı Geliyor!", "desc": "Uzuuun unvan listesi: KISA\u00a0KES!",
+		"who": "kral", "color": Color("8e2de2"), "hint": "5. teneffüste açılır"},
+	{"id": "cete", "title": "Bahçede Düello", "desc": "Sesli sahne: yan sınıfın çetesi!",
+		"who": "kaan", "color": Color("d93a3a"), "hint": "9. teneffüste açılır"},
 	{"id": "spor", "title": "Son Ders", "desc": "Isınma hareketi ve uçan kafa!",
 		"who": "profesor", "color": Color("3a8dde"), "hint": "Spor salonunda açılır"},
 	{"id": "spor_son", "title": "Dondurucu Fikri", "desc": "Okul kurtuldu ama... RÖVANŞ!",
@@ -66,6 +68,8 @@ func play(id: String) -> void:
 			await spor_son()
 		"kar_krali":
 			await kar_krali()
+		"cete":
+			await cete()
 	await finish()
 
 # ================================================================== AÇILIŞ
@@ -884,5 +888,173 @@ func kar_krali() -> void:
 	poof(h2.global_position + up * 0.6, Color.WHITE, 1.0)
 	h1.visible = false
 	h2.visible = false
+	music("music_game")
+	await wait(0.3)
+
+# ================================================================== BAHÇEDE DÜELLO (seslendirilmiş)
+## 9. teneffüs başlarken yan sınıfın çetesi gelir. Vahşi batı düellosu gibi: rüzgâr uğuldar,
+## bir kartopu yuvarlanarak geçer, çete ağır adımlarla yaklaşır, gözler kısılır...
+## Bu sahnede karakterler gerçekten konuşur (assets/voice/cete/, tools/gen_voices.py);
+## ekranda yazı yoktur. Arkada rüzgâr, uzaktan teneffüs uğultusu ve ıslıklı düello müziği çalar.
+
+const KAAN_CFG := {"coat_color": Color("d93a3a"), "hat_type": "korsan", "hat_color": Color("2b2b38"),
+	"scarf_color": Color("f2f2f2"), "mitten_color": Color("2b2b38"), "hair_color": Color("2b1d14"), "angry": true}
+const MERT_CFG := {"coat_color": Color("e8553a"), "hat_type": "kulakli", "hat_color": Color("2b2b38"),
+	"scarf_color": Color("f2f2f2"), "mitten_color": Color("2b2b38"), "hair_color": Color("6b3e26"), "angry": true}
+const OZAN_CFG := {"coat_color": Color("7a3ad9"), "hat_type": "bere", "hat_color": Color("2b2b38"),
+	"scarf_color": Color("f2f2f2"), "mitten_color": Color("2b2b38"), "hair_color": Color("c98d4a"),
+	"skin_color": Color("f1c09a")}
+
+
+## Vahşi batıdaki çalı yumağı gibi yuvarlanan kartopu (dal parçalarıyla)
+func _tumble(a: Vector3, b: Vector3, dur: float) -> void:
+	if skipping:
+		return
+	var n := Node3D.new()
+	game.add_child(n)
+	actors.append(n)
+	var ball := Node3D.new()
+	n.add_child(ball)
+	B.add(ball, B.sphere_mesh(0.42, 14), B.mat(Color("f4f8ff"), 0.8, {"rim": 0.4}), Vector3.ZERO)
+	for i in 5:
+		var d := Vector3(sin(i * 2.1), cos(i * 1.7), sin(i * 0.9 + 1.0)).normalized()
+		B.rod(ball, d * 0.2, d * 0.62, 0.025, Color("6b4429"), 5)
+	n.global_position = a + Vector3(0, 0.42, 0)
+	var tw := _tween()
+	tw.tween_property(n, "global_position", b + Vector3(0, 0.42, 0), dur)
+	tw.parallel().tween_property(ball, "rotation:x", -a.distance_to(b) / 0.42, dur)
+	tw.parallel().tween_property(ball, "position:y", 0.25, dur / 6.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tw.tween_callback(n.queue_free)
+	sfx("tumble", 0.05, -4.0)
+
+
+## Ağır ağır yaklaşan çeteye ayak sesi
+func _steps(count: int, every: float) -> void:
+	for i in count:
+		later(i * every, func(): Sfx.play("pack", 0.15, -6.0))
+
+
+func cete() -> void:
+	voice_scene = "cete"
+	var pl := game.player
+	var me := pl.model
+	var p := pl.global_position
+	p.y = 0.0
+	var to_c := -p
+	to_c.y = 0.0
+	var d := to_c.normalized() if to_c.length() > 3.0 else Vector3(0, 0, -1)
+	var g := game.map.clamp_to_yard(p + d * 8.5, 4.0)
+	if g.distance_to(p) < 6.0:
+		g = game.map.clamp_to_yard(p - d * 8.5, 4.0)
+	var u := p - g
+	u.y = 0.0
+	u = u.normalized()
+	var side := Vector3(-u.z, 0, u.x)
+	if absf(side.z) > 0.3:
+		side = side if side.z > 0.0 else -side
+	elif (g + side * 8.0).length() > (g - side * 8.0).length():
+		side = -side
+	var up := Vector3.UP
+	var mid := (g + p) * 0.5
+	me.rotation.y = yaw_to(p, g)
+	# Çete uzaktan başlar, ağır ağır yürüyerek gelir
+	var kaan := kid(KAAN_CFG, g - u * 6.0, yaw_to(g, p))
+	var mert := kid(MERT_CFG, g - u * 6.4 + side * 1.6, yaw_to(g, p))
+	var ozan := kid(OZAN_CFG, g - u * 6.4 - side * 1.6, yaw_to(g, p))
+	for k in [kaan, mert, ozan]:
+		k.show_ball = false
+	var k_pos := g
+	var m_pos := g + side * 1.6 - u * 0.4
+	var o_pos := g - side * 1.6 - u * 0.4
+
+	# --- 1) Rüzgâr, uzak teneffüs uğultusu, ıslıklı düello müziği
+	Sfx.stop_music()
+	amb("amb_ruzgar", -12.0, 1.5)
+	amb("amb_cocuklar", -21.0, 2.0)
+	cam(mid + side * 8.0 + up * 2.7, mid + up * 0.9, 0.0, 52)
+	cine(true, 1.0)
+	ui.bars(true, 0.8)
+	await wait(0.8)
+	music("music_duel")
+	_tumble(mid - side * 10.0, mid + side * 10.0, 3.6)
+	walk(kaan, kaan, k_pos, 1.7, false)
+	walk(mert, mert, m_pos, 1.7, false)
+	walk(ozan, ozan, o_pos, 1.7, false)
+	_steps(8, 0.42)
+	await wait(3.6)
+	# --- 2) Gözler kısılır...
+	cam(k_pos + up * 1.55 + u * 1.75, k_pos + up * 1.5, 0.0, 34)
+	kaan.squint = 1.0
+	sfx("whoosh", 0.05, -8.0)
+	await wait(1.3)
+	cam(p + up * 1.55 - u * 1.75, p + up * 1.5, 0.0, 34)
+	me.squint = 1.0
+	sfx("whoosh", 0.05, -8.0)
+	await wait(1.3)
+	# --- 3) Konuşma
+	cam(p + u * 2.0 + side * 1.1 + up * 1.8, g + up * 1.1, 0.0, 46)
+	kaan.squint = 0.0
+	me.squint = 0.0
+	await wait(0.4)
+	await speak("kaan", "01_kaan", "Demek bahçenin yeni kahramanı sensin, ha?", kaan)
+	var gang_shot_eye := g + u * 5.2 + side * 1.2 + up * 1.7
+	cam(gang_shot_eye, g + up * 1.1 - u * 0.2, 0.4, 46)
+	mert.cheer = 0.8
+	await speak("mert", "02_mert", "Patron! İşte bu! Kar Kralı'nı bile yendi!", mert)
+	mert.cheer = 0.0
+	face(kaan, p, 0.2)
+	await speak("kaan", "03_kaan", "Buz Profesörü bize söz verdi. Okul donarsa ders yok, sınav yok, ödev yok!", kaan)
+	cam(o_pos + u * 2.6 + up * 1.5, o_pos + up * 1.35, 0.4, 42)
+	face(ozan, o_pos + u * 3.0 + up * 2.0 + side * 2.0, 0.6)
+	await speak("ozan", "04_ozan", "Hiç ödev yok... Bütün gün teneffüs...", ozan)
+	# --- 4) Pamuk çıkagelir
+	var pp := p + side * 1.3 - u * 0.3
+	var pamuk := snowman(PAMUK_CFG, pp, yaw_to(pp, g), 0.85)
+	poof(pp + up * 0.8, Color("bfffe8"), 1.4)
+	sfx("summon")
+	cam(p - u * 3.4 + side * 0.6 + up * 1.6, (p + pp) * 0.5 + up * 1.0, 0.0, 46)
+	await wait(0.6)
+	await speak("pamuk", "05_pamuk", "Ama kış hiç bitmezse bahar gelmez. Yaz tatili de gelmez!", pamuk)
+	# --- 5) Sessizlik... rüzgâr, karga, yuvarlanan kartopu geri geçer
+	quiet()
+	Sfx.stop_music()
+	cam(mid + side * 8.0 + up * 2.7, mid + up * 0.9, 0.0, 52)
+	amb("amb_ruzgar", -5.0, 0.6)
+	await wait(0.7)
+	sfx("crow", 0.05, -3.0)
+	_tumble(mid + side * 10.0, mid - side * 10.0, 3.0)
+	await wait(2.4)
+	amb("amb_ruzgar", -13.0, 1.0)
+	cam(gang_shot_eye, g + up * 1.1 - u * 0.2, 0.0, 46)
+	mert.cheer = 1.0
+	await speak("mert", "06_mert", "Ne? Yaz tatili de mi gelmeyecek?", mert)
+	mert.cheer = 0.0
+	ozan.crouch = 0.5
+	await speak("ozan", "07_ozan", "Dondurma da yok mu yani?", ozan)
+	# Kaan inatçı: önce çetesine bakar, sonra yine kararlı
+	face(kaan, m_pos, 0.25)
+	await wait(0.5)
+	face(kaan, o_pos, 0.25)
+	await wait(0.5)
+	face(kaan, p, 0.2)
+	cam(k_pos + u * 2.4 + side * 0.4 + up * 1.6, k_pos + up * 1.4, 0.3, 42)
+	await wait(0.3)
+	await speak("kaan", "08_kaan", "Olsun! Önce kartopu düellosu! Kazanan haklı sayılır!", kaan)
+	cam(gang_shot_eye, g + up * 1.1 - u * 0.2, 0.3, 48)
+	kaan.raise = 1.0
+	await speak("kaan", "09_kaan", "Hadi çocuklar, kar kalelerine!", kaan, {"gap": 0.1})
+	kaan.raise = 0.0
+	# --- 6) Çete kalelere koşar; Pamuk da saklanır; kartopu savaşı başlar
+	ozan.crouch = 0.0
+	walk(kaan, kaan, k_pos - u * 7.0, 6.5, false)
+	walk(mert, mert, m_pos - u * 6.0 + side * 5.0, 6.5, false)
+	walk(ozan, ozan, o_pos - u * 6.0 - side * 5.0, 6.0, false)
+	poof(pp + up * 0.8, Color("bfffe8"), 1.2)
+	pamuk.visible = false
+	cam(mid + side * 9.5 + up * 3.0, mid + up * 0.8 - u * 2.0, 0.6, 52)
+	await wait(1.4)
+	for k in [kaan, mert, ozan]:
+		poof(k.global_position + up * 0.7, Color.WHITE, 1.0)
+		k.visible = false
 	music("music_game")
 	await wait(0.3)

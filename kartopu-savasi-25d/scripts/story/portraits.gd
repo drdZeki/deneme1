@@ -43,6 +43,18 @@ static func draw(ci: CanvasItem, who: String, c: Vector2, r: float, ring: Color,
 			ci.draw_circle(c, r, _c(Color("fff0e0"), a))
 			_kid(ci, c, r, a, {"coat": Color("ff8a3d"), "hat": Color("3a8dde"), "hat_type": "bere",
 				"hair": Color("1d1d26"), "scarf": Color("4cc37a")})
+		"kaan":
+			ci.draw_circle(c, r, _c(Color("ffe0e0"), a))
+			_kid(ci, c, r, a, {"coat": Color("d93a3a"), "hat": Color("2b2b38"), "hat_type": "korsan",
+				"hair": Color("2b1d14"), "scarf": Color("f2f2f2")})
+		"mert":
+			ci.draw_circle(c, r, _c(Color("ffe9dc"), a))
+			_kid(ci, c, r, a, {"coat": Color("e8553a"), "hat": Color("2b2b38"), "hat_type": "kulakli",
+				"hair": Color("6b3e26"), "scarf": Color("f2f2f2")})
+		"ozan":
+			ci.draw_circle(c, r, _c(Color("ece2ff"), a))
+			_kid(ci, c, r, a, {"coat": Color("7a3ad9"), "hat": Color("2b2b38"), "hat_type": "bere",
+				"hair": Color("c98d4a"), "scarf": Color("f2f2f2")})
 		"kral":
 			ci.draw_circle(c, r, _c(Color("efe2ff"), a))
 			_kral(ci, c, r, a)

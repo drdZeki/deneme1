@@ -476,6 +476,119 @@ def story_sfx():
         parts.append(at(mix(n, at(hic, 0.1)), off))
     save("sniff", mix(*parts), 0.5)
 
+    # Karga: "gak! gak!" (sessiz, garip anlar için)
+    parts = []
+    for off in (0.0, 0.34):
+        d = 0.24
+        tt = t_axis(d)
+        ff = 560 - 160 * (tt / d)
+        caw = osc_from_phase(np.cumsum(2 * np.pi * ff / SR), "saw") + 0.5 * bandnoise(d, 800, 2600)
+        caw = mix(lowpass(caw, 2400) - lowpass(caw, 700)) * env_adsr(len(tt), 0.01, 0.05, 0.8, 0.08)
+        parts.append(at(caw, off))
+    save("crow", mix(*parts), 0.55)
+
+    # Yuvarlanan kartopu: karda çıtırdayarak yuvarlanma (vahşi batı çalı yumağı gibi)
+    dur = 2.4
+    t = t_axis(dur)
+    roll = lowpass(noise(dur), 900) * (0.55 + 0.45 * np.abs(np.sin(2 * np.pi * 3.2 * t)))
+    crunch = highpass(noise(dur), 2500) * (np.random.default_rng(3).random(len(t)) > 0.996) * 0.8
+    save("tumble", mix(roll, crunch) * env_adsr(len(t), 0.3, 0.2, 0.8, 0.6), 0.5)
+
+
+def loop_seam(x, fade=1.0):
+    """Döngü dikişi: sondaki fade saniyeyi başa çapraz karıştırarak kesintisiz döngü yapar."""
+    n = int(fade * SR)
+    head, body, tail = x[:n], x[n:-n], x[-n:]
+    w = np.linspace(0, 1, n)
+    return np.concatenate([tail * (1 - w) + head * w, body])
+
+
+def story_ambience():
+    # Rüzgâr uğultusu (20 sn, kesintisiz döngü): yavaş esen, arada bir hafif sertleşen
+    dur = 21.0
+    t = t_axis(dur)
+    base = bandnoise(dur, 180, 1100)
+    gust = 0.5 + 0.3 * np.sin(2 * np.pi * 0.09 * t) + 0.2 * np.sin(2 * np.pi * 0.23 * t + 1.3)
+    howl = np.sin(np.cumsum(2 * np.pi * (430 + 120 * np.sin(2 * np.pi * 0.07 * t)) / SR)) * 0.05 * gust
+    whistle = highpass(noise(dur), 3000) * 0.05 * np.clip(gust - 0.6, 0, 1)
+    w = loop_seam(base * gust + howl + whistle, 1.0)
+    save("amb_ruzgar", w, 0.5)
+    to_ogg_loop("amb_ruzgar")
+
+
+def karplus(freq, dur, damp=0.996, bright=0.5):
+    n = int(SR * dur)
+    p = max(2, int(SR / freq))
+    buf = rng.uniform(-1, 1, p) * bright + rng.uniform(-1, 1, p) * (1 - bright) * 0.3
+    out = np.zeros(n)
+    for i in range(n):
+        out[i] = buf[i % p]
+        buf[i % p] = damp * 0.5 * (buf[i % p] + buf[(i + 1) % p])
+    return out
+
+
+def duel_music():
+    """Vahşi batı düellosu: ıslık, tıngırdayan gitar, tık-tık at nalı, uzak çan. 8 ölçü, döngü."""
+    bpm = 84
+    beat = 60.0 / bpm
+    bars = 8
+    total = bars * 4 * beat
+    n = int(total * SR) + SR
+    out = np.zeros(n)
+
+    def add(x, st, g=1.0):
+        i = int(st * SR)
+        j = min(n, i + len(x))
+        out[i:j] += x[: j - i] * g
+
+    # Islık melodisi (vuruş, süre, MIDI) — la minör
+    mel = [(0, 1.5, 69), (1.5, 0.5, 76), (2, 2, 81),
+           (4, 0.5, 79), (4.5, 0.5, 76), (5, 1, 74), (6, 2, 76),
+           (12, 0.5, 69), (12.5, 0.5, 74), (13, 0.5, 76), (13.5, 2.5, 69),
+           (16, 1.5, 69), (17.5, 0.5, 76), (18, 1, 81), (19, 1, 84),
+           (20, 0.5, 83), (20.5, 0.5, 81), (21, 1, 79), (22, 2, 76),
+           (24, 1, 74), (25, 1, 76), (26, 1, 72), (27, 1, 71), (28, 4, 69)]
+    for st, d, m in mel:
+        dd = d * beat
+        tt = t_axis(dd + 0.15)
+        f = midi(m) * (1 + 0.012 * np.sin(2 * np.pi * 5.5 * tt) * np.clip((tt - 0.25) * 3, 0, 1))
+        # Nota başında küçük bir kayma (ıslıkta doğal)
+        f *= 1 - 0.03 * np.exp(-tt * 25)
+        w = np.sin(np.cumsum(2 * np.pi * f / SR)) + 0.04 * highpass(noise(dd + 0.15), 2000)
+        add(w * env_adsr(len(tt), 0.04, 0.05, 0.8, 0.12), st * beat, 0.32)
+    # Gitar: bas (la, mi) ve akor tıngırtısı, kısa yankı
+    chords = ["Am", "Am", "Dm", "Am", "Am", "Am", "E", "Am"]
+    notes = {"Am": (45, [57, 60, 64]), "Dm": (50, [57, 62, 65]), "E": (40, [56, 59, 64])}
+    for b in range(bars):
+        root, tri = notes[chords[b]]
+        for q in range(4):
+            st = (b * 4 + q) * beat
+            if q in (0, 2):
+                bass = root if q == 0 else root + 7
+                add(karplus(midi(bass), beat * 1.6, 0.995, 0.6), st, 0.5)
+            else:
+                for k, m in enumerate(tri):
+                    add(karplus(midi(m), beat * 0.9, 0.992, 0.8), st + k * 0.018, 0.16)
+    # Tık-tık (at nalı gibi tahta tıkırtısı)
+    for b in range(bars):
+        for e in range(8):
+            st = (b * 8 + e) * beat / 2
+            f = 1500 if e % 2 == 0 else 1150
+            add(tone(f, 0.05) * env_exp(int(SR * 0.05), 70), st, 0.1)
+    # Uzak çan (1. ve 5. ölçü başında)
+    for b in (0, 4):
+        bell = sum(tone(f, 3.0) * a for f, a in ((220, 1.0), (440 * 1.19, 0.4), (660 * 1.05, 0.2))) * env_exp(int(SR * 3.0), 1.4)
+        add(bell, b * 4 * beat, 0.16)
+    tail = out[int(total * SR):]
+    out = out[: int(total * SR)]
+    out[: len(tail)] += tail
+    # Gitar yankısı (slapback)
+    d = int(0.11 * SR)
+    echo = np.zeros_like(out)
+    echo[d:] = out[:-d] * 0.25
+    save("music_duel", lowpass_fast(out + echo, 8000), 0.75)
+    to_ogg("music_duel")
+
 
 # Kötü Profesör ezgisi: parmak ucunda yürüyen, sinsi ama komik bir marş (la minör)
 MELODY_V_A = [
@@ -656,6 +769,11 @@ PROG_S_A = ["Am", "F", "C", "G", "Am", "F", "Dm", "E"]
 PROG_S_B = ["C", "G", "Am", "Em", "F", "G", "C", "C"]
 
 
+def to_ogg_loop(name):
+    """Ortam sesi döngüsü: OGG'ye çevir (oyunda döngüde çalar)."""
+    to_ogg(name)
+
+
 def to_ogg(name):
     # Müzikleri küçük tutmak için OGG Vorbis'e çevir (ffmpeg gerekir)
     src = os.path.join(OUT, name + ".wav")
@@ -689,6 +807,8 @@ if __name__ == "__main__":
     elif "story" in sys.argv[1:]:
         story_sfx()
         story_music()
+        story_ambience()
+        duel_music()
     else:
         sfx()
         school_sfx()
@@ -696,3 +816,5 @@ if __name__ == "__main__":
         music()
         school_music()
         story_music()
+        story_ambience()
+        duel_music()

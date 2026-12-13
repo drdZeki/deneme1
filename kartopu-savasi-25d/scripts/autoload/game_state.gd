@@ -62,7 +62,7 @@ func _ready() -> void:
 		easy = true
 	# Test: Hikâye Defteri'ndeki bütün sahneler açık olsun (--storyall)
 	if args.has("storyall"):
-		story_seen = ["acilis", "kar_krali", "okul", "spor", "spor_son"]
+		story_seen = ["acilis", "okul", "kar_krali", "cete", "spor", "spor_son"]
 	# Test: Hikâye Defteri'nden bir sahneyi doğrudan izle (--scene=game --replay=okul)
 	if args.has("replay"):
 		replay_story = String(args["replay"])

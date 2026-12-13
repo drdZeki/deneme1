@@ -31,6 +31,9 @@ var hop := 0.0
 var arms_up := 0.0
 var wobble := 0.0
 var lift := 0.0
+## Konuşma (0..1): gülümsemenin ortasında koyu bir ağız açılır
+var talk := 0.0
+var _talk_mouth: MeshInstance3D
 
 var _meshes: Array[MeshInstance3D] = []
 var _t := 0.0
@@ -103,6 +106,8 @@ func _build() -> void:
 		var t := (i - 2) / 2.0
 		var y := -0.12 + (t * t * 0.05 if not angry else -t * t * 0.05)
 		_m(head, B.sphere_mesh(0.025, 6), coal, Vector3(t * 0.12, y, -0.29))
+	_talk_mouth = B.add(head, B.sphere_mesh(0.06, 10), B.mat(Color("2a1a22"), 0.9), Vector3(0, -0.13, -0.28), Vector3.ZERO, Vector3(1.2, 0.05, 0.5), false)
+	_talk_mouth.visible = false
 	if bowtie:
 		# Papyon: iki koni + ortada düğüm
 		for side in [-1, 1]:
@@ -205,6 +210,10 @@ func _process(delta: float) -> void:
 	arm_l.rotation.z = flap + arms_up * -1.6
 	arm_r.rotation.z = -flap + arms_up * 1.6
 	held_ball.visible = arms_up > 0.3
+	# Konuşma: ağız açılır, kafa hafifçe sallanır
+	_talk_mouth.visible = talk > 0.05
+	_talk_mouth.scale = Vector3(1.2, 0.05 + talk * 0.75, 0.5)
+	head.rotation.x += talk * 0.06
 	# Ezilme
 	_squash = lerpf(_squash, 0.0, 1.0 - exp(-10.0 * delta))
 	low.scale = Vector3(1.0 + _squash * 0.18, 1.0 - _squash * 0.22, 1.0 + _squash * 0.18)

@@ -66,6 +66,9 @@ func begin() -> void:
 ## Sahneyi kapatır: geçici oyuncuları siler, ışığı düzeltir, kamerayı oyuna döndürür.
 func finish() -> void:
 	quiet()
+	Sfx.stop_voice()
+	Sfx.duck(false)
+	Sfx.stop_ambience(0.8)
 	var skipped := skipping
 	if skipped:
 		await ui.fade(1.0, 0.25)
@@ -177,6 +180,68 @@ func say(who: String, text: String, opts := {}) -> void:
 ## Konuşma kutusunu kapatır
 func quiet() -> void:
 	ui.hide_line()
+	ui.hide_speaker()
+
+
+## Seslendirilmiş sahnelerin ses klasörü (assets/voice/<voice_scene>/)
+var voice_scene := ""
+
+
+## Seslendirilmiş replik: karakter gerçekten konuşur (assets/voice/...), ekranda yazı yok;
+## konuşanın portresi ve adı görünür, actor'un ağzı sesle açılıp kapanır. Ekrana dokununca
+## replik biter. Oyunun sesi kapalıysa yazı (altyazı) gösterilir.
+func speak(who: String, line: String, text: String, actor: Node3D = null, opts := {}) -> void:
+	if skipping:
+		return
+	if not GameState.sfx_on:
+		await say(who, text, opts)
+		return
+	_advance = false
+	var dur := Sfx.play_voice("res://assets/voice/%s/%s.ogg" % [voice_scene, line])
+	if dur <= 0.0:
+		await say(who, text, opts)
+		return
+	ui.show_speaker(who)
+	Sfx.duck(true)
+	var e := 0.0
+	var heard := 0.0
+	while e < dur and not skipping and not _advance:
+		await get_tree().process_frame
+		if get_tree().paused:
+			continue
+		e += get_process_delta_time()
+		var lv := Sfx.voice_level()
+		heard = maxf(heard, lv)
+		# Ses ölçülemiyorsa (örn. ses sürücüsü yok) ağız kendiliğinden oynasın
+		if heard < 0.02 and e > 0.15:
+			lv = 0.35 + 0.35 * sin(e * 23.0) * sin(e * 7.0 + 1.0)
+		ui.voice_level = lv
+		_set_talk(actor, lv)
+	Sfx.stop_voice()
+	Sfx.duck(false)
+	ui.voice_level = 0.0
+	_set_talk(actor, 0.0)
+	_advance = false
+	var gap: float = opts.get("gap", 0.3)
+	if gap > 0.0:
+		await wait(gap)
+
+
+func _set_talk(actor: Node3D, v: float) -> void:
+	if actor == null or not is_instance_valid(actor):
+		return
+	if actor is KidModel:
+		(actor as KidModel).talk = v
+	elif actor is SnowmanModel:
+		(actor as SnowmanModel).talk = v
+	elif actor is Player:
+		(actor as Player).model.talk = v
+
+
+## Ortam sesi (döngü): sahne bitince kendiliğinden kısılır
+func amb(sound: String, volume_db := -10.0, fade := 1.2) -> void:
+	if not skipping:
+		Sfx.ambience(sound, true, volume_db, fade)
 
 
 ## Ortada büyük başlık

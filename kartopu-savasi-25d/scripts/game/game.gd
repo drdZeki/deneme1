@@ -175,7 +175,7 @@ func _update_waves(delta: float) -> void:
 		"intro":
 			_state_t -= delta
 			if _state_t <= 0.0:
-				_start_wave()
+				_next_wave()
 		"fight":
 			_spawn_t -= delta
 			var cap := mini(4 + wave, 11) - (2 if GameState.easy else 0)
@@ -196,9 +196,20 @@ func _update_waves(delta: float) -> void:
 		"break":
 			_state_t -= delta
 			if _state_t <= 0.0:
-				_start_wave()
+				_next_wave()
 		"school_open":
 			_update_school_door(delta)
+
+
+## Sıradaki teneffüs: yan sınıfın çetesi ilk kez gelirken önce sesli düello sahnesi oynar
+func _next_wave() -> void:
+	if _wave_theme(wave + 1) == "cete" and mode == "yard" and wants_story("cete"):
+		state = "cutscene"
+		await play_story("cete")
+		if replay == "" and mode == "yard":
+			_start_wave()
+		return
+	_start_wave()
 
 
 func _start_wave() -> void:
@@ -599,7 +610,7 @@ func play_story(id: String) -> void:
 		request_menu.emit()
 		return
 	match id:
-		"kar_krali":
+		"kar_krali", "cete":
 			state = prev
 		"acilis":
 			state = "intro"
@@ -619,6 +630,10 @@ func _play_replay() -> void:
 			player.global_position = Vector3(0, 0, 10)
 			story_spot = Vector3(0, 0, 1)
 			await play_story("kar_krali")
+		"cete":
+			yard.set_door_iced(true)
+			player.global_position = Vector3(0, 0, 10)
+			await play_story("cete")
 		"okul":
 			yard.set_door_iced(true)
 			await enter_school(true)

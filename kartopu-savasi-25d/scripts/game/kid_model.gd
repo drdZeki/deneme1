@@ -44,6 +44,11 @@ var reach := 0.0
 ## Sağ eli ağza götürme (çay yudumlama), sağ kolu havaya kaldırma (parmak kaldırma / kızma)
 var sip := 0.0
 var raise := 0.0
+## Konuşma (0..1): ağız sesle açılıp kapanır; kısık gözler (vahşi batı bakışı!)
+var talk := 0.0
+var squint := 0.0
+var mouth: MeshInstance3D
+var _mouth_base := Vector3.ONE
 var show_ball := true
 
 var _meshes: Array[MeshInstance3D] = []
@@ -162,10 +167,10 @@ func _build() -> void:
 	var nose_opts := {"emit": 0.8} if hat_type == "geyik" else {}
 	_m(head, B.sphere_mesh(0.055 if hat_type != "geyik" else 0.075, 10), nose_col, Vector3(0, -0.03, -0.36), Vector3.ZERO, Vector3.ONE, nose_opts)
 	if angry:
-		_m(head, B.box_mesh(Vector3(0.12, 0.028, 0.03)), Color("7a2e2e"), Vector3(0, -0.15, -0.33))
+		mouth = _m(head, B.box_mesh(Vector3(0.12, 0.028, 0.03)), Color("7a2e2e"), Vector3(0, -0.15, -0.33))
 	else:
 		# Gülen ağız (ters yarım küre) + dil
-		_m(head, B.sphere_mesh(0.07, 12, true), Color("7a2e2e"), Vector3(0, -0.12, -0.325), Vector3(180, 0, 0), Vector3(1.15, 0.85, 0.45), {"rim": 0.0})
+		mouth = _m(head, B.sphere_mesh(0.07, 12, true), Color("7a2e2e"), Vector3(0, -0.12, -0.325), Vector3(180, 0, 0), Vector3(1.15, 0.85, 0.45), {"rim": 0.0})
 		_m(head, B.sphere_mesh(0.035, 8), Color("ff7f8f"), Vector3(0, -0.165, -0.335), Vector3.ZERO, Vector3(1.2, 0.6, 0.5), {"rim": 0.0})
 	_build_hat()
 	if glasses:
@@ -390,7 +395,13 @@ func _process(delta: float) -> void:
 		if _blink < -0.11:
 			_blink = randf_range(1.8, 4.5)
 	for e in eyes:
-		e.scale.y = eye_y
+		e.scale.y = eye_y * (1.0 - squint * 0.7)
+	# Konuşurken ağız sesle açılıp kapanır
+	if mouth != null:
+		if _mouth_base == Vector3.ONE:
+			_mouth_base = mouth.scale
+		var open := 1.0 + talk * (2.6 if angry else 1.3)
+		mouth.scale = Vector3(_mouth_base.x * (1.0 - talk * 0.12), _mouth_base.y * open, _mouth_base.z)
 
 	# Ezilme / esneme
 	if absf(_squash) > 0.001:

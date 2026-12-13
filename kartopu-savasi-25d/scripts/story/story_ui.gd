@@ -24,6 +24,9 @@ const SPEAKERS := {
 	"ali": {"name": "ALİ", "color": Color("f07a2a"), "pitch": 1.4},
 	"kral": {"name": "KAR KRALI", "color": Color("8e2de2"), "pitch": 0.55},
 	"haberci": {"name": "KRALİYET HABERCİSİ", "color": Color("d4a017"), "pitch": 1.7},
+	"kaan": {"name": "KAAN", "color": Color("d93a3a"), "pitch": 1.2},
+	"mert": {"name": "MERT", "color": Color("e8703a"), "pitch": 1.4},
+	"ozan": {"name": "OZAN", "color": Color("7a3ad9"), "pitch": 1.0},
 }
 
 var typing := false
@@ -53,6 +56,12 @@ var _sepia: ColorRect
 var _sepia_mat: ShaderMaterial
 var _past_label: Label
 var _past_k := 0.0
+## Seslendirilmiş sahneler: yazı yok; konuşanın portresi, adı ve sesle oynayan çubuklar
+var voice_level := 0.0
+var _plate_who := ""
+var _plate_a := 0.0
+var _plate_tw: Tween
+var _bars := PackedFloat32Array([0, 0, 0, 0, 0])
 
 
 func _ready() -> void:
@@ -304,6 +313,29 @@ func show_line(who: String, text: String, shake := false) -> void:
 	_name_tag.modulate.a = _box.modulate.a
 
 
+## Seslendirilmiş replik: konuşanın portresi ve adı sol altta görünür (yazı yok)
+func show_speaker(who: String) -> void:
+	hide_line()
+	var was := _plate_who != "" and _plate_a > 0.5
+	_plate_who = who
+	if _plate_tw:
+		_plate_tw.kill()
+	if not was:
+		_plate_a = 0.0
+		_plate_tw = create_tween()
+		_plate_tw.tween_property(self, "_plate_a", 1.0, 0.2)
+	else:
+		_plate_a = 1.0
+
+
+func hide_speaker() -> void:
+	if _plate_tw:
+		_plate_tw.kill()
+	_plate_tw = create_tween()
+	_plate_tw.tween_property(self, "_plate_a", 0.0, 0.25)
+	_plate_tw.tween_callback(func(): _plate_who = "")
+
+
 ## Yazının tamamını hemen göster
 func finish_typing() -> void:
 	_text.visible_characters = -1
@@ -326,6 +358,10 @@ func hide_line() -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
+	# Konuşma çubukları sesin şiddetini izler (her çubuk biraz farklı)
+	for i in _bars.size():
+		var target := voice_level * (0.55 + 0.45 * absf(sin(_t * (7.0 + i * 2.3) + i)))
+		_bars[i] = lerpf(_bars[i], target, 1.0 - exp(-18.0 * delta))
 	_name_tag.modulate.a = _box.modulate.a if _box.visible else 0.0
 	_name_tag.scale = _box.scale
 	# Kutu yazıya göre uzayabilir: alt kenarı hep aynı yerde kalsın
@@ -356,6 +392,8 @@ func _draw_overlay() -> void:
 		var h := BAR_H * _bar_k
 		o.draw_rect(Rect2(0, 0, size.x, h), Color("0b1430"), true)
 		o.draw_rect(Rect2(0, size.y - h, size.x, h), Color("0b1430"), true)
+	if _plate_who != "" and _plate_a > 0.01:
+		_draw_speaker_plate(o)
 	if not _box.visible or _box.modulate.a < 0.02:
 		return
 	var a := _box.modulate.a
@@ -376,3 +414,39 @@ func _draw_overlay() -> void:
 		var p := center + (Vector2(r.end.x - 42, r.end.y - 30) - center) * sc + Vector2(0, sin(_t * 7.0) * 5.0)
 		var tri := PackedVector2Array([p + Vector2(-13, -9), p + Vector2(13, -9), p + Vector2(0, 8)])
 		o.draw_colored_polygon(tri, Color(INK, 0.75 * a))
+
+
+## Sol altta konuşanın portresi, adı ve sesle oynayan çubuklar
+func _draw_speaker_plate(o: Control) -> void:
+	var a := _plate_a
+	var info: Dictionary = SPEAKERS.get(_plate_who, {})
+	var col: Color = info.get("color", Color("9fc5f0"))
+	if _plate_who == "sen":
+		col = GameState.COAT_COLORS[GameState.coat_idx % GameState.COAT_COLORS.size()]
+	var pc := Vector2(118, size.y - 112)
+	var pulse := 1.0 + voice_level * 0.06
+	Portraits.draw(o, _plate_who, pc, 64.0 * pulse, col, a)
+	# Ad etiketi
+	var name_txt: String = info.get("name", "")
+	var font := UiKit.font()
+	var fs := 34
+	var tw := font.get_string_size(name_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var r := Rect2(pc + Vector2(78, -30), Vector2(tw + 44, 54))
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(col, a)
+	sb.set_corner_radius_all(20)
+	sb.border_color = Color(1, 1, 1, a)
+	sb.set_border_width_all(4)
+	sb.shadow_color = Color(0.05, 0.1, 0.25, 0.35 * a)
+	sb.shadow_size = 6
+	o.draw_style_box(sb, r)
+	o.draw_string_outline(font, r.position + Vector2(22, 39), name_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 6, Color(0, 0, 0, 0.3 * a))
+	o.draw_string(font, r.position + Vector2(22, 39), name_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1, 1, 1, a))
+	# Konuşma çubukları (ses dalgası)
+	var bx := r.end.x + 18
+	var by := r.get_center().y
+	for i in _bars.size():
+		var h := 8.0 + _bars[i] * 46.0
+		var bar := Rect2(Vector2(bx + i * 15, by - h * 0.5), Vector2(9, h))
+		o.draw_rect(bar, Color(1, 1, 1, 0.9 * a), true)
+		o.draw_rect(bar.grow(2), Color(col.darkened(0.3), 0.6 * a), false, 2.0)

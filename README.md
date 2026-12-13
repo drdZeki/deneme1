@@ -58,6 +58,21 @@ haberciyim!"* Kral tam orada kapışmaya başlar.
 | ![Kraliyet habercisi](docs/kartopu-25d/kral-haberci.jpg) | ![Uzuuun unvan listesi](docs/kartopu-25d/kral-unvan.jpg) |
 | ![Kar Kralı yükseliyor](docs/kartopu-25d/kral-giris.jpg) | ![Ben KAR KRALI!](docs/kartopu-25d/kral-yakin.jpg) |
 
+### 🤠 Bahçede düello (seslendirilmiş sahne)
+**9. teneffüs başlarken** yan sınıfın çetesi gelir ve sahne vahşi batı düellosu gibi oynar:
+rüzgâr uğuldar, uzaktan teneffüs uğultusu gelir, bir kartopu çalı yumağı gibi yuvarlanarak
+geçer, ıslıklı düello müziği çalar, çete ağır adımlarla yaklaşır, gözler kısılır...
+**Bu sahnede karakterler gerçekten konuşur:** ekranda yazı yoktur; konuşanın portresi, adı ve
+sesle oynayan çubuklar görünür, konuşan karakterin ağzı sesle açılıp kapanır.
+- Çete lideri **Kaan**: *"Demek bahçenin yeni kahramanı sensin, ha?"*
+- **Mert**: *"Patron! İşte bu! Kar Kralı'nı bile yendi!"* · **Ozan**: *"Hiç ödev yok... Bütün gün teneffüs..."*
+- Profesör çeteye "okul donarsa ders yok, sınav yok, ödev yok" sözü vermiştir. **Pamuk**
+  araya girer: *"Ama kış hiç bitmezse bahar gelmez. Yaz tatili de gelmez!"* Sessizlik... rüzgâr,
+  bir karga... *"Ne? Yaz tatili de mi gelmeyecek?"* *"Dondurma da yok mu yani?"*
+- Kaan yine de inatçı: *"Olsun! Önce kartopu düellosu! Kazanan haklı sayılır!"*
+
+Konuşma sırasında müzik kendiliğinden kısılır. Oyunun sesi kapalıysa yazı (altyazı) gösterilir.
+
 ### 🏫 Okula ilk giriş: "Biraz önce..."
 Zil çalıp okula ilk kez girince sepya renkli (eski fotoğraf gibi) bir geri dönüş oynar:
 - **Müdür Bey** holde, çay sehpasının yanında ince belli bardaktan çayını höpürdetir: *"Hüüüp!"*
@@ -103,7 +118,8 @@ Ana menüdeki **HİKÂYE** tuşu Hikâye Defteri'ni açar. Oyunda izlenen her sa
 ve **İZLE** tuşuyla istenildiği kadar yeniden izlenir; sahne bitince (ya da atlanınca) deftere
 dönülür. Henüz görülmemiş sahneler kilitlidir ve nerede açılacaklarını söyler ("5. teneffüste
 açılır", "Spor salonunda açılır"...). Kartlar oyundaki sırayla dizilir:
-1. Kar Şenliği Sabahı · 2. Kar Kralı Geliyor! · 3. Biraz Önce... · 4. Son Ders · 5. Dondurucu Fikri
+1. Kar Şenliği Sabahı · 2. Biraz Önce... · 3. Kar Kralı Geliyor! · 4. Bahçede Düello ·
+5. Son Ders · 6. Dondurucu Fikri
 
 <img src="docs/kartopu-25d/hikaye-defteri.jpg" width="640" alt="Hikâye Defteri">
 
@@ -244,7 +260,9 @@ kartopu-savasi-25d/
   shaders/                  parıldayan kar zemini, buz, dalgalanan bayrak, yumuşak gölge,
                             okul zeminleri (parke/halı/karo + eriyen buz)
   assets/                   Baloo 2 yazı tipi (OFL), kodla üretilen sesler ve müzikler
-  tools/                    gen_audio.py (ses/müzik sentezi), make_icon.py (ikon)
+  assets/voice/             seslendirilmiş sahnelerin replikleri (tools/gen_voices.py üretir)
+  tools/                    gen_audio.py (ses/müzik sentezi), gen_voices.py (seslendirme),
+                            make_icon.py (ikon)
 ```
 
 ### Teknik notlar
@@ -256,6 +274,16 @@ kartopu-savasi-25d/
   **ve dört müzik parçası** (menü, bahçe, okulun içi, Buz Profesörü'nün sinsi ezgisi)
   `tools/gen_audio.py` ile numpy kullanılarak sentezlendi (`python3 tools/gen_audio.py story`
   yalnız hikâye seslerini üretir).
+- **Seslendirme:** sesli sahnelerin replikleri `tools/gen_voices.py` ile üretilir. Açık kaynak
+  [Piper](https://github.com/rhasspy/piper) Türkçe sesi (tek yetişkin erkek sesi) WORLD ses
+  çözümleyicisiyle her karaktere dönüştürülür: perde, tını (gırtlak boyu), tonlamanın canlılığı
+  ve hız karakter başına ayrıdır (Kaan, Mert, Ozan, Pamuk). Ayarlar Whisper konuşma tanıma ile
+  anlaşılırlık ölçülerek seçildi (ortalama karakter hata oranı %3,7). Ağız hareketi ve
+  konuşma çubukları, oyunda sesin o anki şiddetinden (spektrum çözümleyici) gelir.
+  Uzaktan teneffüs uğultusu da aynı yolla üretilmiş çocuk seslerinden yapılır.
+  Ses modeli: [tr_TR-dfki-medium](https://huggingface.co/rhasspy/piper-voices/tree/main/tr/tr_TR/dfki/medium)
+  (veri: DFKI, lisans **CC BY-NC-SA 4.0**: ticari olmayan kullanım; `assets/voice/` altındaki
+  sesler de aynı lisansla paylaşılır).
 - Mobil için GL Compatibility oluşturucu, yatay ekran, çoklu dokunma, telefon titreşimi,
   geri tuşu desteği, uygulama arka plana geçince otomatik mola.
 - Test kolaylığı için komut satırı seçenekleri: `--scene=game`, `--bot` (kendi kendine oynar),
@@ -266,6 +294,7 @@ kartopu-savasi-25d/
   izlemek için `--inside --intro`; spor salonu sahneleri için
   `--inside --rooms=1a,muzik,kutup,resim,kantin --intro --ppos=-14.5x0 --killboss=3`.
   Kar Kralı sahnesi için `--wave=5 --bossfirst --intro` (boss dalganın ilk düşmanı olur).
+  Düello sahnesi için `--wave=9 --intro`.
   Hikâye Defteri: `--scene=menu --page=hikaye --storyall` (bütün sahneler açık);
   defterden bir sahneyi doğrudan izlemek için `--scene=game --replay=kar_krali`.
 
